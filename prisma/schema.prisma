@@ -1,0 +1,299 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id             String   @id @default(cuid())
+  name           String
+  email          String   @unique
+  passwordHash   String
+  role           String   // ADMIN | FACULTY | MODERATOR | HOD | STUDENT
+  department     String   @default("Computer Science")
+  rollNumber     String?
+  status         String   @default("ACTIVE") // ACTIVE | INVITED | INACTIVE
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  authoredQuestions   Question[]          @relation("QuestionAuthor")
+  questionVersions    QuestionVersion[]
+  moderationComments  ModerationComment[]
+  blueprints          Blueprint[]
+  createdPapers       ExamPaper[]         @relation("PaperCreator")
+  approvedPapers      ExamPaper[]         @relation("PaperApprover")
+  createdAssessments  Assessment[]
+  attempts            AssessmentAttempt[]
+  auditLogs           AuditLog[]
+}
+
+model Course {
+  id          String   @id @default(cuid())
+  code        String   @unique
+  title       String
+  department  String   @default("Computer Science")
+  semester    String   @default("Semester 4")
+  credits     Int      @default(4)
+  createdAt   DateTime @default(now())
+
+  outcomes    CourseOutcome[]
+  topics      Topic[]
+  questions   Question[]
+  blueprints  Blueprint[]
+  papers      ExamPaper[]
+  assessments Assessment[]
+}
+
+model CourseOutcome {
+  id          String @id @default(cuid())
+  courseId    String
+  code        String // CO1, CO2, CO3, CO4
+  title       String
+  description String @default("")
+
+  course        Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  topics        Topic[]
+  questions     Question[]
+  blueprintRows BlueprintRow[]
+
+  @@unique([courseId, code])
+}
+
+model Topic {
+  id              String @id @default(cuid())
+  courseId        String
+  courseOutcomeId String
+  name            String
+
+  course        Course        @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  courseOutcome CourseOutcome @relation(fields: [courseOutcomeId], references: [id], onDelete: Cascade)
+  questions     Question[]
+}
+
+model Question {
+  id              String   @id @default(cuid())
+  courseId        String
+  courseOutcomeId String
+  topicId         String?
+  topicLabel      String
+  authorId        String
+  type            String   // MCQ | SHORT | LONG | TRUE_FALSE | MATCH | CODE
+  text            String
+  marks           Int      @default(1)
+  bloomLevel      String   // Remember | Understand | Apply | Analyze | Evaluate | Create
+  difficulty      String   // Easy | Medium | Hard
+  optionsJson     String   @default("[]")
+  correctAnswer   String   @default("")
+  explanation     String   @default("")
+  codeConfigJson  String   @default("{}")
+  status          String   @default("DRAFT") // DRAFT | IN_REVIEW | CHANGES_REQUESTED | APPROVED | REJECTED
+  version         Int      @default(1)
+  timesUsed       Int      @default(0)
+  lastUsedExamId  String?
+  flagged         Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  course         Course              @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  courseOutcome  CourseOutcome       @relation(fields: [courseOutcomeId], references: [id], onDelete: Cascade)
+  topic          Topic?              @relation(fields: [topicId], references: [id], onDelete: SetNull)
+  author         User                @relation("QuestionAuthor", fields: [authorId], references: [id])
+  versions       QuestionVersion[]
+  comments       ModerationComment[]
+  paperQuestions PaperQuestion[]
+  attemptAnswers AttemptAnswer[]
+}
+
+model QuestionVersion {
+  id             String   @id @default(cuid())
+  questionId     String
+  version        Int
+  text           String
+  bloomLevel     String
+  difficulty     String
+  optionsJson    String   @default("[]")
+  correctAnswer  String   @default("")
+  explanation    String   @default("")
+  codeConfigJson String   @default("{}")
+  editedById     String
+  changeSummary  String   @default("")
+  createdAt      DateTime @default(now())
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  editedBy User     @relation(fields: [editedById], references: [id])
+}
+
+model ModerationComment {
+  id            String   @id @default(cuid())
+  questionId    String
+  reviewerId    String
+  action        String   // SUBMIT | APPROVE | REQUEST_CHANGES | REJECT
+  comment       String
+  tagChecksJson String   @default("{}")
+  createdAt     DateTime @default(now())
+
+  question Question @relation(fields: [questionId], references: [id], onDelete: Cascade)
+  reviewer User     @relation(fields: [reviewerId], references: [id])
+}
+
+model Blueprint {
+  id              String   @id @default(cuid())
+  title           String
+  courseId        String
+  createdById     String
+  totalMarks      Int      @default(50)
+  durationMinutes Int      @default(90)
+  isTemplate      Boolean  @default(true)
+  optionsJson     String   @default("{}")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  course    Course         @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdBy User           @relation(fields: [createdById], references: [id])
+  rows      BlueprintRow[]
+  papers    ExamPaper[]
+}
+
+model BlueprintRow {
+  id              String @id @default(cuid())
+  blueprintId     String
+  courseOutcomeId String
+  bloomLevel      String
+  difficulty      String
+  questionType    String
+  quantity        Int    @default(1)
+  marksEach       Int    @default(1)
+
+  blueprint     Blueprint     @relation(fields: [blueprintId], references: [id], onDelete: Cascade)
+  courseOutcome CourseOutcome @relation(fields: [courseOutcomeId], references: [id], onDelete: Cascade)
+}
+
+model ExamPaper {
+  id              String   @id @default(cuid())
+  blueprintId     String?
+  courseId        String
+  title           String
+  setLabel        String   @default("Set A") // Set A | Set B | Set C
+  groupKey        String   // groups Set A/B/C generated together
+  questionCount   Int      @default(0) // 0 = all questions in set; >0 = randomly pick N per student
+  totalMarks      Int
+  durationMinutes Int
+  status          String   @default("DRAFT") // DRAFT | PENDING_HOD | APPROVED | REVISION_REQUESTED
+  createdById     String
+  hodApprovedById String?
+  hodComment      String   @default("")
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  blueprint   Blueprint?      @relation(fields: [blueprintId], references: [id], onDelete: SetNull)
+  course      Course          @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  createdBy   User            @relation("PaperCreator", fields: [createdById], references: [id])
+  hodApprover User?           @relation("PaperApprover", fields: [hodApprovedById], references: [id])
+  questions   PaperQuestion[]
+  assessments Assessment[]
+}
+
+model PaperQuestion {
+  id         String @id @default(cuid())
+  paperId    String
+  questionId String
+  orderIndex Int
+  marks      Int
+
+  paper    ExamPaper @relation(fields: [paperId], references: [id], onDelete: Cascade)
+  question Question  @relation(fields: [questionId], references: [id], onDelete: Cascade)
+}
+
+model Assessment {
+  id                String   @id @default(cuid())
+  title             String
+  courseId          String
+  paperId           String?
+  scheduledAt       DateTime
+  durationMinutes   Int      @default(90)
+  status            String   @default("SCHEDULED") // DRAFT | PAPER_PENDING | SCHEDULED | LIVE | COMPLETED
+  instructions      String   @default("Answers are saved automatically. The test submits when time ends. Leaving full screen is recorded.")
+  shufflePerStudent Boolean  @default(false)
+  releaseAnswers    Boolean  @default(true)
+  createdById       String
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  course    Course              @relation(fields: [courseId], references: [id], onDelete: Cascade)
+  paper     ExamPaper?          @relation(fields: [paperId], references: [id], onDelete: SetNull)
+  createdBy User                @relation(fields: [createdById], references: [id])
+  attempts  AssessmentAttempt[]
+}
+
+model AssessmentAttempt {
+  id             String    @id @default(cuid())
+  assessmentId   String
+  studentId      String
+  assignedSet    String    @default("Set A")
+  status         String    @default("IN_PROGRESS") // IN_PROGRESS | SUBMITTED | EVALUATED
+  startedAt      DateTime  @default(now())
+  submittedAt    DateTime?
+  totalScore     Float     @default(0)
+  maxScore       Float     @default(0)
+  tabSwitchCount Int       @default(0)
+
+  assessment Assessment      @relation(fields: [assessmentId], references: [id], onDelete: Cascade)
+  student    User            @relation(fields: [studentId], references: [id])
+  answers    AttemptAnswer[]
+
+  @@unique([assessmentId, studentId])
+}
+
+model AttemptAnswer {
+  id                String   @id @default(cuid())
+  attemptId         String
+  questionId        String
+  responseText      String   @default("")
+  selectedOption    String   @default("")
+  codeText          String   @default("")
+  testResultsJson   String   @default("[]")
+  isMarkedForReview Boolean  @default(false)
+  isVisited         Boolean  @default(false)
+  autoScore         Float?
+  manualScore       Float?
+  maxMarks          Int
+  feedback          String   @default("")
+  isCorrect         Boolean?
+  updatedAt         DateTime @updatedAt
+
+  attempt  AssessmentAttempt @relation(fields: [attemptId], references: [id], onDelete: Cascade)
+  question Question          @relation(fields: [questionId], references: [id], onDelete: Cascade)
+
+  @@unique([attemptId, questionId])
+}
+
+model ContactInquiry {
+  id        String   @id @default(cuid())
+  fullName  String
+  email     String
+  message   String
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actorName  String
+  actorRole  String
+  action     String
+  entityType String
+  entityId   String   @default("")
+  details    String   @default("")
+  createdAt  DateTime @default(now())
+
+  actor User? @relation(fields: [actorId], references: [id], onDelete: SetNull)
+}
+
+model SystemSetting {
+  key       String   @id
+  valueJson String
+  updatedAt DateTime @updatedAt
+}
