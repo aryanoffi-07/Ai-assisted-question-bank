@@ -10,6 +10,7 @@ import { evaluateAnswer } from "../src/lib/evaluator.js";
 import { computeItemAnalysis } from "../src/lib/itemAnalysis.js";
 import {
   assistQuestionAuthoring,
+  assistQuestionBatch,
   adviseBlueprint,
   assistModerationReview,
   assistStudentStudyCoach,
@@ -308,4 +309,22 @@ test("AI Assistant offline engine handles authoring, blueprint advice, moderatio
   assert.equal(offlineTest.ok, true);
   const emptyGroqTest = await testAiConnection({ provider: "groq", apiKeys: [] });
   assert.equal(emptyGroqTest.ok, false);
+
+  const batchRes = await assistQuestionBatch({
+    prompt: "Binary Search Trees",
+    slots: [
+      { index: 0, type: "MCQ" },
+      { index: 1, type: "CODE" },
+      { index: 2, type: "MATCH" },
+    ],
+    course: { code: "CS201", title: "Data Structures" },
+    outcomes,
+    topics: [{ name: "AVL Trees", courseOutcomeId: "co2" }],
+  });
+  assert.equal(batchRes.drafts.length, 3);
+  assert.equal(batchRes.drafts[0].options.length, 4);
+  assert.ok(["0", "1", "2", "3"].includes(batchRes.drafts[0].correctAnswer));
+  assert.ok(batchRes.drafts[1].starterCode && batchRes.drafts[1].testCases.length >= 2);
+  assert.ok(batchRes.drafts[1].language && batchRes.drafts[1].timeLimitSec >= 1);
+  assert.ok(batchRes.drafts[2].options.length >= 2 && batchRes.drafts[2].options[0].left);
 });

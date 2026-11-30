@@ -3,6 +3,7 @@ import prisma from "@/lib/prisma";
 import { getSessionUser } from "@/lib/auth";
 import {
   assistQuestionAuthoring,
+  assistQuestionBatch,
   adviseBlueprint,
   assistModerationReview,
   assistStudentStudyCoach,
@@ -21,7 +22,8 @@ export async function POST(request) {
 
     if (
       action === "QUESTION_SUGGEST_TAGS" ||
-      action === "QUESTION_GENERATE_DRAFT"
+      action === "QUESTION_GENERATE_DRAFT" ||
+      action === "QUESTION_GENERATE_BATCH"
     ) {
       if (!["FACULTY", "MODERATOR", "HOD", "ADMIN"].includes(user.role)) {
         return NextResponse.json({ error: "Forbidden" }, { status: 403 });
@@ -35,6 +37,16 @@ export async function POST(request) {
       });
       if (!course) {
         return NextResponse.json({ error: "Course not found" }, { status: 404 });
+      }
+      if (action === "QUESTION_GENERATE_BATCH") {
+        const res = await assistQuestionBatch({
+          prompt: String(body.prompt || ""),
+          slots: Array.isArray(body.slots) ? body.slots : [{ index: 0, type: body.type || "MCQ" }],
+          course,
+          outcomes: course.outcomes,
+          topics: course.topics,
+        });
+        return NextResponse.json(res);
       }
       const res = await assistQuestionAuthoring({
         mode:
