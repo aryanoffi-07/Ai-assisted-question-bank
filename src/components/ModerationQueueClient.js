@@ -57,7 +57,7 @@ export default function ModerationQueueClient({
           setTagChecks(data.review.tagChecks);
         }
         setFeedbackMsg(
-          `AI drafted review (${data.mode === "gemini" ? "Gemini Live" : "Smart Offline AI"}) — suggested verdict: ${data.review.verdictSuggestion}.`
+          `AI drafted review (${data.mode === "groq" ? "Groq Live" : "Smart Offline AI"}) — suggested verdict: ${data.review.verdictSuggestion}.`
         );
       }
     } catch {

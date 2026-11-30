@@ -13,10 +13,8 @@ const TABS = [
 ];
 
 const AI_PROVIDERS = [
-  { key: "gemini", label: "Google Gemini", defaultModel: "gemini-2.0-flash", defaultUrl: "" },
-  { key: "ollama", label: "Ollama (Local)", defaultModel: "llama3.2", defaultUrl: "http://localhost:11434" },
-  { key: "openai", label: "OpenAI / Compatible", defaultModel: "gpt-4o-mini", defaultUrl: "https://api.openai.com/v1" },
-  { key: "offline", label: "Offline AI Engine", defaultModel: "qbank-offline-engine", defaultUrl: "" },
+  { key: "groq", label: "Groq AI (Live)", defaultModel: "qwen/qwen3.8-27b" },
+  { key: "offline", label: "Offline AI Engine", defaultModel: "qbank-offline-engine" },
 ];
 
 export default function UsersCoursesClient({
@@ -79,20 +77,22 @@ export default function UsersCoursesClient({
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
 
-  // AI Model Config State
+  // Groq AI Model Config State (3 API key slots for automatic failover)
   const [aiProvider, setAiProvider] = useState(
-    initialAiConfig?.provider || "offline"
+    initialAiConfig?.provider === "offline" ? "offline" : "groq"
   );
   const [aiModel, setAiModel] = useState(
-    initialAiConfig?.model || "qbank-offline-engine"
+    initialAiConfig?.provider === "groq"
+      ? initialAiConfig.model || "qwen/qwen3.8-27b"
+      : "qwen/qwen3.8-27b"
   );
-  const [aiBaseUrl, setAiBaseUrl] = useState(initialAiConfig?.baseUrl || "");
-  const [aiApiKey, setAiApiKey] = useState("");
-  const [aiHasSavedKey, setAiHasSavedKey] = useState(
-    Boolean(initialAiConfig?.hasApiKey)
-  );
-  const [aiMaskedKey, setAiMaskedKey] = useState(
-    initialAiConfig?.maskedApiKey || ""
+  const [groqKeys, setGroqKeys] = useState(["", "", ""]);
+  const [keySlots, setKeySlots] = useState(
+    initialAiConfig?.keySlots || [
+      { hasKey: false, masked: "" },
+      { hasKey: false, masked: "" },
+      { hasKey: false, masked: "" },
+    ]
   );
   const [aiTestResult, setAiTestResult] = useState(null);
   const [aiBusy, setAiBusy] = useState(false);
@@ -110,18 +110,16 @@ export default function UsersCoursesClient({
         body: JSON.stringify({
           provider: aiProvider,
           model: aiModel,
-          baseUrl: aiBaseUrl,
-          apiKey: aiApiKey,
+          apiKeys: groqKeys,
         }),
       });
       const data = await res.json();
       if (!res.ok) {
-        setErr(data.error || "Failed to save AI model configuration.");
+        setErr(data.error || "Failed to save Groq AI configuration.");
       } else {
-        setAiApiKey("");
-        setAiHasSavedKey(Boolean(data.hasApiKey));
-        setAiMaskedKey(data.maskedApiKey || "");
-        setMsg(`Active AI model updated: ${data.provider} (${data.model}).`);
+        setGroqKeys(["", "", ""]);
+        if (data.keySlots) setKeySlots(data.keySlots);
+        setMsg(`Active AI updated: ${data.provider.toUpperCase()} (${data.model}).`);
         router.refresh();
       }
     } finally {
@@ -139,8 +137,7 @@ export default function UsersCoursesClient({
         body: JSON.stringify({
           provider: aiProvider,
           model: aiModel,
-          baseUrl: aiBaseUrl,
-          apiKey: aiApiKey,
+          apiKeys: groqKeys,
         }),
       });
       const data = await res.json();
@@ -327,11 +324,10 @@ export default function UsersCoursesClient({
               key={t.key}
               type="button"
               onClick={() => setActiveTab(t.key)}
-              className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition-colors ${
-                active
-                  ? "bg-[#162A6E] text-white border-[#162A6E]"
-                  : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
-              }`}
+              className={`px-4 py-1.5 rounded-full text-xs sm:text-sm font-medium border transition-colors ${active
+                ? "bg-[#162A6E] text-white border-[#162A6E]"
+                : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+                }`}
             >
               {t.label}
             </button>
@@ -651,7 +647,7 @@ export default function UsersCoursesClient({
         </div>
       ) : null}
 
-      {/* Tab 5: AI Model Configuration */}
+      {/* Tab 5: Groq AI Model Configuration */}
       {activeTab === "ai" ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <form
@@ -660,18 +656,18 @@ export default function UsersCoursesClient({
           >
             <div>
               <h2 className="text-base font-bold text-gray-900">
-                Configure Institutional AI Model
+                Configure Groq AI Model (3-Key Rotation)
               </h2>
               <p className="text-xs text-gray-500 mt-1">
-                Choose a live LLM provider (Google Gemini, Local Ollama, or
-                OpenAI-compatible endpoint) or run the built-in Offline AI
-                engine. All 4 AI assistants use this configuration immediately.
+                QBank uses <strong>Groq AI</strong> with automatic multi-key
+                failover across up to 3 Groq API keys (and falls back to the
+                built-in Offline AI Engine if unreachable).
               </p>
             </div>
 
             <div>
               <span className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-2">
-                AI Provider
+                Mode
               </span>
               <div className="flex flex-wrap gap-2">
                 {AI_PROVIDERS.map((p) => {
@@ -683,14 +679,12 @@ export default function UsersCoursesClient({
                       onClick={() => {
                         setAiProvider(p.key);
                         setAiModel(p.defaultModel);
-                        setAiBaseUrl(p.defaultUrl);
                         setAiTestResult(null);
                       }}
-                      className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${
-                        active
-                          ? "bg-[#162A6E] text-white border-[#162A6E]"
-                          : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
-                      }`}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${active
+                        ? "bg-[#162A6E] text-white border-[#162A6E]"
+                        : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+                        }`}
                     >
                       {p.label}
                     </button>
@@ -699,23 +693,23 @@ export default function UsersCoursesClient({
               </div>
             </div>
 
-            {aiProvider !== "offline" ? (
+            {aiProvider === "groq" ? (
               <div className="space-y-4">
                 <div>
                   <label className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
-                    Model name
+                    Groq Model name
                   </label>
                   <input
                     type="text"
                     required
                     value={aiModel}
                     onChange={(e) => setAiModel(e.target.value)}
-                    placeholder="e.g. gemini-2.0-flash, llama3.2, gpt-4o-mini"
+                    placeholder="e.g. qwen/qwen3.8-27b"
                     className="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm"
                   />
-                  {initialAiConfig?.presets?.[aiProvider] ? (
+                  {Array.isArray(initialAiConfig?.presets) ? (
                     <div className="flex flex-wrap gap-1.5 mt-2">
-                      {initialAiConfig.presets[aiProvider].map((preset) => (
+                      {initialAiConfig.presets.map((preset) => (
                         <button
                           key={preset}
                           type="button"
@@ -729,48 +723,39 @@ export default function UsersCoursesClient({
                   ) : null}
                 </div>
 
-                {(aiProvider === "ollama" || aiProvider === "openai") && (
-                  <div>
-                    <label className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
-                      Endpoint Base URL
-                    </label>
-                    <input
-                      type="url"
-                      value={aiBaseUrl}
-                      onChange={(e) => setAiBaseUrl(e.target.value)}
-                      placeholder={
-                        aiProvider === "ollama"
-                          ? "http://localhost:11434"
-                          : "https://api.openai.com/v1"
-                      }
-                      className="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm"
-                    />
-                  </div>
-                )}
-
-                {(aiProvider === "gemini" || aiProvider === "openai") && (
-                  <div>
-                    <label className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
-                      API Key{" "}
-                      {aiHasSavedKey ? (
-                        <span className="text-emerald-700 font-normal">
-                          (Saved: {aiMaskedKey} — leave blank to keep existing)
-                        </span>
-                      ) : null}
-                    </label>
-                    <input
-                      type="password"
-                      value={aiApiKey}
-                      onChange={(e) => setAiApiKey(e.target.value)}
-                      placeholder={
-                        aiHasSavedKey
-                          ? "Leave blank to keep saved key, or paste new key"
-                          : "Paste your API key"
-                      }
-                      className="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm"
-                    />
-                  </div>
-                )}
+                <div className="space-y-3">
+                  {[0, 1, 2].map((idx) => {
+                    const slot = keySlots[idx] || { hasKey: false, masked: "" };
+                    return (
+                      <div key={idx}>
+                        <label className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">
+                          Groq API Key {idx + 1}{" "}
+                          {idx === 0 ? "(Primary)" : `(Failover #${idx})`}{" "}
+                          {slot.hasKey ? (
+                            <span className="text-emerald-700 font-normal">
+                              · Saved: {slot.masked}
+                            </span>
+                          ) : null}
+                        </label>
+                        <input
+                          type="password"
+                          value={groqKeys[idx]}
+                          onChange={(e) => {
+                            const next = [...groqKeys];
+                            next[idx] = e.target.value;
+                            setGroqKeys(next);
+                          }}
+                          placeholder={
+                            slot.hasKey
+                              ? "Leave blank to keep saved key, or paste new gsk_... key"
+                              : `Paste Groq API key #${idx + 1} (gsk_...)`
+                          }
+                          className="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm"
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
             ) : (
               <div className="rounded-xl bg-[#F7F4EE] border border-gray-200 p-4 text-xs text-gray-700">
@@ -781,11 +766,10 @@ export default function UsersCoursesClient({
 
             {aiTestResult ? (
               <div
-                className={`rounded-xl border px-4 py-3 text-xs ${
-                  aiTestResult.ok
-                    ? "bg-emerald-50 border-emerald-200 text-emerald-800"
-                    : "bg-red-50 border-red-200 text-red-700"
-                }`}
+                className={`rounded-xl border px-4 py-3 text-xs ${aiTestResult.ok
+                  ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                  : "bg-red-50 border-red-200 text-red-700"
+                  }`}
               >
                 {aiTestResult.ok ? (
                   <>
@@ -806,41 +790,38 @@ export default function UsersCoursesClient({
                 onClick={handleTestAiConnection}
                 className="px-4 py-2 rounded-full border border-gray-300 text-xs sm:text-sm font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-50"
               >
-                {aiBusy ? "Testing..." : "Test model"}
+                {aiBusy ? "Testing..." : "Test Groq keys"}
               </button>
               <button
                 type="submit"
                 disabled={aiBusy}
                 className="px-4 py-2 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs sm:text-sm font-medium disabled:opacity-50"
               >
-                {aiBusy ? "Saving..." : "Save AI model"}
+                {aiBusy ? "Saving..." : "Save Groq config"}
               </button>
             </div>
           </form>
 
           <div className="lg:col-span-4 bg-white border border-gray-200 rounded-xl p-5 space-y-3 shadow-2xs text-xs text-gray-600">
             <h3 className="text-sm font-bold text-gray-900">
-              Supported Model Options
+              Groq AI 3-Key Failover
             </h3>
             <p>
-              <strong className="text-gray-900">Google Gemini:</strong> Uses
-              Gemini REST API with{" "}
-              <code className="text-[11px]">gemini-2.0-flash</code> or{" "}
-              <code className="text-[11px]">gemini-2.5-flash</code>.
+              <strong className="text-gray-900">Automatic Rotation:</strong>{" "}
+              QBank tries Key 1 first. If Key 1 hits a rate limit (429) or
+              fails, it automatically switches to Key 2 and then Key 3.
             </p>
             <p>
-              <strong className="text-gray-900">Ollama (Local):</strong> Run{" "}
-              <code className="text-[11px]">ollama run llama3.2</code> on your
-              Mac for free offline local LLM inference with zero API keys.
+              <strong className="text-gray-900">Recommended Models:</strong>{" "}
+              <code className="text-[11px]">qwen/qwen3.8-27b</code> for fast,
+              accurate chat &amp; JSON generation, or{" "}
+              <code className="text-[11px]">openai/gpt-oss-120b</code> /{" "}
+              <code className="text-[11px]">openai/gpt-oss-20b</code>.
             </p>
             <p>
-              <strong className="text-gray-900">OpenAI / Compatible:</strong>{" "}
-              Works with OpenAI, Groq, or OpenRouter endpoints.
-            </p>
-            <p>
-              <strong className="text-gray-900">Automatic Fallback:</strong> If
-              a cloud/local endpoint is unreachable, QBank automatically falls
-              back to the Smart Offline Engine without breaking any workflow.
+              <strong className="text-gray-900">Offline Safety:</strong> If
+              internet is unavailable during classroom viva, QBank seamlessly
+              uses the built-in Offline AI Engine.
             </p>
           </div>
         </div>

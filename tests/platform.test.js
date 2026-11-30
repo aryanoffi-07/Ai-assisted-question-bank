@@ -306,4 +306,6 @@ test("AI Assistant offline engine handles authoring, blueprint advice, moderatio
   assert.ok(envCfg.provider);
   const offlineTest = await testAiConnection({ provider: "offline" });
   assert.equal(offlineTest.ok, true);
+  const emptyGroqTest = await testAiConnection({ provider: "groq", apiKeys: [] });
+  assert.equal(emptyGroqTest.ok, false);
 });

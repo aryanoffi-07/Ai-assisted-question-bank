@@ -377,7 +377,7 @@ export default function BlueprintEditorClient({
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-2">
               <span className="px-2.5 py-0.5 rounded-full bg-[#162A6E] text-white text-xs font-semibold">
-                ✦ AI Blueprint Advisor ({aiAdvisor.mode === "gemini" ? "Gemini Live" : "Offline AI"})
+                ✦ AI Blueprint Advisor ({aiAdvisor.mode === "groq" ? "Groq Live" : "Offline AI"})
               </span>
             </div>
             <div className="flex items-center gap-2">

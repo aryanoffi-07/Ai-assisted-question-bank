@@ -1,49 +1,36 @@
 import prisma from "./prisma.js";
 import { logError } from "./logger.js";
 
-export const DEFAULT_AI_MODELS = {
-  gemini: ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.5-pro"],
-  ollama: ["llama3.2", "qwen2.5:7b", "mistral", "gemma2:9b"],
-  openai: ["gpt-4o-mini", "gpt-4.1-mini", "gpt-4o"],
-};
+export const GROQ_BASE_URL = "https://api.groq.com/openai/v1";
+
+export const DEFAULT_GROQ_MODELS = [
+  "qwen/qwen3.8-27b",
+  "openai/gpt-oss-120b",
+  "openai/gpt-oss-20b",
+];
 
 export function resolveEnvAiConfig() {
-  const geminiKey = (process.env.GEMINI_API_KEY || "").trim();
-  const openaiKey = (process.env.OPENAI_API_KEY || "").trim();
-  const ollamaUrl = (process.env.OLLAMA_BASE_URL || "").trim();
+  const keys = [
+    process.env.GROQ_API_KEY,
+    process.env.GROQ_API_KEY_2,
+    process.env.GROQ_API_KEY_3,
+  ]
+    .map((k) => (k || "").trim())
+    .filter(Boolean);
 
-  if (geminiKey) {
+  if (keys.length > 0) {
     return {
-      provider: "gemini",
-      model: (process.env.GEMINI_MODEL || "gemini-2.0-flash").trim(),
-      apiKey: geminiKey,
-      baseUrl: "",
+      provider: "groq",
+      model: (process.env.GROQ_MODEL || "qwen/qwen3.8-27b").trim(),
+      apiKeys: keys,
       source: "env",
     };
   }
-  if (openaiKey) {
-    return {
-      provider: "openai",
-      model: (process.env.OPENAI_MODEL || "gpt-4o-mini").trim(),
-      apiKey: openaiKey,
-      baseUrl: (process.env.OPENAI_BASE_URL || "https://api.openai.com/v1").trim(),
-      source: "env",
-    };
-  }
-  if (ollamaUrl) {
-    return {
-      provider: "ollama",
-      model: (process.env.OLLAMA_MODEL || "llama3.2").trim(),
-      apiKey: "",
-      baseUrl: ollamaUrl,
-      source: "env",
-    };
-  }
+
   return {
     provider: "offline",
     model: "qbank-offline-engine",
-    apiKey: "",
-    baseUrl: "",
+    apiKeys: [],
     source: "offline",
   };
 }
@@ -55,12 +42,25 @@ export async function getActiveAiConfig() {
     });
     if (row?.valueJson) {
       const parsed = JSON.parse(row.valueJson);
-      if (parsed?.provider && parsed.provider !== "env") {
+      const dbKeys = Array.isArray(parsed?.apiKeys)
+        ? parsed.apiKeys.map((k) => String(k || "").trim()).filter(Boolean)
+        : parsed?.apiKey
+        ? [String(parsed.apiKey).trim()].filter(Boolean)
+        : [];
+
+      if (parsed?.provider === "groq" && dbKeys.length > 0) {
         return {
-          provider: parsed.provider,
-          model: parsed.model || "gemini-2.0-flash",
-          apiKey: parsed.apiKey || "",
-          baseUrl: parsed.baseUrl || "",
+          provider: "groq",
+          model: parsed.model || "qwen/qwen3.8-27b",
+          apiKeys: dbKeys,
+          source: "database",
+        };
+      }
+      if (parsed?.provider === "offline") {
+        return {
+          provider: "offline",
+          model: "qbank-offline-engine",
+          apiKeys: [],
           source: "database",
         };
       }
@@ -68,11 +68,6 @@ export async function getActiveAiConfig() {
   } catch {}
 
   return resolveEnvAiConfig();
-}
-
-export async function isGeminiConfigured() {
-  const cfg = await getActiveAiConfig();
-  return cfg.provider !== "offline";
 }
 
 function parseJsonSafe(rawText) {
@@ -85,156 +80,119 @@ function parseJsonSafe(rawText) {
 }
 
 /**
- * Unified REST caller supporting Google Gemini, OpenAI-compatible endpoints, and Local Ollama
- * using Node/Next.js built-in fetch() with zero third-party SDK dependencies.
+ * Calls Groq AI REST API (/chat/completions) using built-in fetch().
+ * Automatically rotates across up to 3 configured Groq API keys on 401/429/5xx,
+ * and falls back across Groq models if a model returns 404/503.
  */
-async function callConfiguredModel({
+async function callGroqModel({
   systemInstruction,
   prompt,
   expectJson = false,
   configOverride = null,
 }) {
   const cfg = configOverride || (await getActiveAiConfig());
-  if (!cfg || cfg.provider === "offline") return null;
-
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 15000);
-
-  try {
-    if (cfg.provider === "gemini") {
-      if (!cfg.apiKey) return null;
-      const model = cfg.model || "gemini-2.0-flash";
-      const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
-        model
-      )}:generateContent?key=${encodeURIComponent(cfg.apiKey)}`;
-
-      const res = await fetch(url, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [
-            {
-              role: "user",
-              parts: [{ text: `${systemInstruction}\n\n${prompt}` }],
-            },
-          ],
-          generationConfig: {
-            temperature: 0.4,
-            ...(expectJson ? { responseMimeType: "application/json" } : {}),
-          },
-        }),
-        signal: controller.signal,
-      });
-
-      if (!res.ok) return null;
-      const data = await res.json();
-      const text =
-        data?.candidates?.[0]?.content?.parts
-          ?.map((p) => p.text || "")
-          .join("") || "";
-      if (!text.trim()) return null;
-
-      return {
-        output: expectJson ? parseJsonSafe(text) : text.trim(),
-        provider: "gemini",
-        model,
-      };
-    }
-
-    if (cfg.provider === "openai") {
-      if (!cfg.apiKey) return null;
-      const model = cfg.model || "gpt-4o-mini";
-      const base = (cfg.baseUrl || "https://api.openai.com/v1").replace(
-        /\/$/,
-        ""
-      );
-      const res = await fetch(`${base}/chat/completions`, {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${cfg.apiKey}`,
-        },
-        body: JSON.stringify({
-          model,
-          temperature: 0.4,
-          ...(expectJson ? { response_format: { type: "json_object" } } : {}),
-          messages: [
-            { role: "system", content: systemInstruction },
-            { role: "user", content: prompt },
-          ],
-        }),
-        signal: controller.signal,
-      });
-
-      if (!res.ok) return null;
-      const data = await res.json();
-      const text = data?.choices?.[0]?.message?.content || "";
-      if (!text.trim()) return null;
-
-      return {
-        output: expectJson ? parseJsonSafe(text) : text.trim(),
-        provider: "openai",
-        model,
-      };
-    }
-
-    if (cfg.provider === "ollama") {
-      const model = cfg.model || "llama3.2";
-      const base = (cfg.baseUrl || "http://localhost:11434").replace(
-        /\/$/,
-        ""
-      );
-      const res = await fetch(`${base}/api/chat`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          model,
-          stream: false,
-          ...(expectJson ? { format: "json" } : {}),
-          messages: [
-            { role: "system", content: systemInstruction },
-            { role: "user", content: prompt },
-          ],
-        }),
-        signal: controller.signal,
-      });
-
-      if (!res.ok) return null;
-      const data = await res.json();
-      const text = data?.message?.content || "";
-      if (!text.trim()) return null;
-
-      return {
-        output: expectJson ? parseJsonSafe(text) : text.trim(),
-        provider: "ollama",
-        model,
-      };
-    }
-
+  const keys = Array.isArray(cfg?.apiKeys) ? cfg.apiKeys.filter(Boolean) : [];
+  if (!cfg || cfg.provider !== "groq" || keys.length === 0) {
     return null;
-  } catch (err) {
-    logError("AiAssistant:ModelCall", err, { provider: cfg.provider });
-    return null;
-  } finally {
-    clearTimeout(timeout);
   }
+
+  const candidateModels = Array.from(
+    new Set([
+      cfg.model || "qwen/qwen3.8-27b",
+      "qwen/qwen3.8-27b",
+      "openai/gpt-oss-120b",
+      "openai/gpt-oss-20b",
+    ])
+  );
+
+  for (let keyIdx = 0; keyIdx < keys.length; keyIdx++) {
+    const apiKey = keys[keyIdx];
+    for (const model of candidateModels) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
+      try {
+        const res = await fetch(`${GROQ_BASE_URL}/chat/completions`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${apiKey}`,
+          },
+          body: JSON.stringify({
+            model,
+            temperature: 0.4,
+            ...(expectJson ? { response_format: { type: "json_object" } } : {}),
+            messages: [
+              { role: "system", content: systemInstruction },
+              { role: "user", content: prompt },
+            ],
+          }),
+          signal: controller.signal,
+        });
+
+        if (res.status === 401 || res.status === 429) {
+          // Key exhausted or invalid -> try next Groq key
+          break;
+        }
+        if (res.status === 404 || res.status === 503) {
+          // Try next Groq model
+          continue;
+        }
+        if (!res.ok) {
+          const errText = await res.text().catch(() => "");
+          logError(
+            "AiAssistant:GroqHTTP",
+            new Error(`Groq ${res.status}: ${errText.slice(0, 200)}`)
+          );
+          break;
+        }
+
+        const data = await res.json();
+        const rawContent = data?.choices?.[0]?.message?.content || "";
+        const text = rawContent.replace(/<think>[\s\S]*?<\/think>/gi, "").trim();
+        if (!text) continue;
+
+        return {
+          output: expectJson ? parseJsonSafe(text) : text,
+          provider: "groq",
+          model,
+          keySlot: keyIdx + 1,
+        };
+      } catch (err) {
+        logError("AiAssistant:GroqCall", err, { keySlot: keyIdx + 1 });
+        break;
+      } finally {
+        clearTimeout(timeout);
+      }
+    }
+  }
+
+  return null;
 }
 
 export async function testAiConnection(config) {
   const started = Date.now();
-  if (!config || config.provider === "offline") {
+  const keys = Array.isArray(config?.apiKeys) ? config.apiKeys.filter(Boolean) : [];
+
+  if (!config || config.provider === "offline" || keys.length === 0) {
     return {
-      ok: true,
+      ok: keys.length === 0 && config?.provider === "groq" ? false : true,
       mode: "offline",
       modelUsed: "qbank-offline-engine",
       latencyMs: Date.now() - started,
-      reply: "Built-in Smart Offline Institutional AI Engine is active.",
+      reply:
+        keys.length === 0 && config?.provider === "groq"
+          ? undefined
+          : "Built-in Smart Offline Institutional AI Engine is active.",
+      error:
+        keys.length === 0 && config?.provider === "groq"
+          ? "Please enter at least one Groq API key (gsk_...) to test."
+          : undefined,
     };
   }
 
-  const res = await callConfiguredModel({
-    systemInstruction: "Reply in one short sentence confirming you are online.",
-    prompt: "Say: LPU QBank AI model connected successfully.",
+  const res = await callGroqModel({
+    systemInstruction: "Reply in one short sentence confirming Groq AI is online.",
+    prompt: "Say: LPU QBank Groq AI connected successfully.",
     expectJson: false,
     configOverride: config,
   });
@@ -242,20 +200,17 @@ export async function testAiConnection(config) {
   if (!res) {
     return {
       ok: false,
-      mode: config.provider,
-      modelUsed: config.model,
+      mode: "groq",
+      modelUsed: config.model || "llama-3.3-70b-versatile",
       latencyMs: Date.now() - started,
-      error:
-        config.provider === "ollama"
-          ? `Could not reach Ollama at ${config.baseUrl || "http://localhost:11434"} with model "${config.model}". Make sure Ollama is running and the model is pulled.`
-          : `Connection to ${config.provider} (${config.model}) failed. Verify your API key, model name, and network access.`,
+      error: `Could not reach Groq AI (${config.model}) using the ${keys.length} configured key(s). Verify your gsk_... key(s) and outbound internet access.`,
     };
   }
 
   return {
     ok: true,
-    mode: res.provider,
-    modelUsed: res.model,
+    mode: "groq",
+    modelUsed: `${res.model} (Key #${res.keySlot})`,
     latencyMs: Date.now() - started,
     reply: res.output,
   };
@@ -347,6 +302,10 @@ export async function runPortalCopilot({
   const systemInstruction = `You are QBank AI, the institutional academic examination assistant for Lovely Professional University (LPU).
 Current user: ${user.name} (Role: ${user.role}, Department: ${user.department}).
 Live database snapshot: ${JSON.stringify(contextData)}.
+Snapshot guide:
+- totalUsers, userCountsByRole (STUDENT, FACULTY, MODERATOR, HOD, ADMIN), userCountsByStatus, and studentStats contain live registered user counts across the institution.
+- totalQuestionsInBank, questionsByStatus, and myQuestionsCount / myQuestionsByStatus contain live question counts.
+- studentSummary is ONLY the current logged-in student's personal attempt summary (it is null when the current user is ADMIN/FACULTY/MODERATOR/HOD; use studentStats / userCountsByRole.STUDENT for student enrollment counts).
 Be concise, practical, and accurate to the snapshot above. Suggest concrete next actions inside QBank.`;
 
   const convoText = history
@@ -354,87 +313,255 @@ Be concise, practical, and accurate to the snapshot above. Suggest concrete next
     .map((h) => `${h.role === "user" ? "User" : "Assistant"}: ${h.content}`)
     .join("\n");
 
-  const aiRes = await callConfiguredModel({
+  const cfg = await getActiveAiConfig();
+  const aiRes = await callGroqModel({
     systemInstruction,
     prompt: `${convoText ? convoText + "\n" : ""}User: ${message}`,
     expectJson: false,
+    configOverride: cfg,
   });
 
   if (aiRes) {
     return {
       reply: aiRes.output,
-      mode: aiRes.provider,
+      mode: "groq",
       modelUsed: aiRes.model,
     };
   }
 
-  // Offline smart institutional AI fallback grounded in live DB context
-  const q = message.toLowerCase();
+  const fallbackNote =
+    cfg.provider === "groq"
+      ? `\n\n[Note: Groq AI (${cfg.model}) was unreachable — answered via Offline AI.]`
+      : "";
+
+  const q = message.toLowerCase().trim();
   const {
     courses = [],
     approvedCount = 0,
     inReviewCount = 0,
+    pendingList = [],
     papersCount = 0,
+    recentPapers = [],
     pendingHodCount = 0,
     assessmentsCount = 0,
+    upcomingAssessments = [],
+    totalUsers = 0,
+    userCountsByRole = {},
+    studentStats = null,
+    flaggedCount = 0,
+    myQuestionsCount = 0,
+    myQuestionsByStatus = {},
     coBreakdown = [],
     studentSummary = null,
   } = contextData || {};
+
+  const replyWith = (text) => ({
+    mode: "offline",
+    modelUsed: "Offline AI",
+    reply: `${text}${fallbackNote}`,
+  });
+
+  if (
+    (q.includes("i created") ||
+      q.includes("my question") ||
+      q.includes("i authored") ||
+      q.includes("how many question") ||
+      q.includes("how much question")) &&
+    !q.includes("draft")
+  ) {
+    const statusParts = Object.entries(myQuestionsByStatus)
+      .map(([st, cnt]) => `${cnt} ${st.toLowerCase().replace("_", " ")}`)
+      .join(", ");
+    return replyWith(
+      `You (${user.name}) have authored ${myQuestionsCount} question(s) in the bank${statusParts ? ` (${statusParts})` : ""}. Total approved questions across all faculty: ${approvedCount}.`
+    );
+  }
+
+  if (/^(hi|hello|hey|namaste|good morning|good evening)\b/.test(q)) {
+    return replyWith(
+      `Hello ${user.name}! I'm ready to help in your ${user.role} workspace. Ask me about a course (like CS201 or INT257), CO coverage gaps, pending reviews, upcoming exams, or ask me to draft a sample question.`
+    );
+  }
 
   if (user.role === "STUDENT" && studentSummary) {
     if (
       q.includes("weak") ||
       q.includes("improve") ||
       q.includes("study") ||
-      q.includes("co")
+      /\bcos?\b/.test(q)
     ) {
-      return {
-        mode: "offline",
-        modelUsed: "Offline AI",
-        reply: `Based on your evaluated attempts (${studentSummary.completedCount} completed, average ${studentSummary.avgPct}%), focus on ${studentSummary.weakestCo || "higher-order CO4 Apply/Create items"}. Open Results to review explanations and suggested practice tags, or check Assessments for upcoming tests.`,
-      };
+      return replyWith(
+        `Based on your evaluated attempts (${studentSummary.completedCount} completed, average ${studentSummary.avgPct}%), your priority area is ${studentSummary.weakestCo || "CO4 (Hashing & Design)"}. Open Results → ✦ AI study plan for a CO-by-CO revision guide.`
+      );
     }
-    return {
-      mode: "offline",
-      modelUsed: "Offline AI",
-      reply: `Hello ${user.name}! You have ${studentSummary.availableCount} scheduled/live assessment(s) and ${studentSummary.completedCount} completed exam(s) with an average score of ${studentSummary.avgPct}%. Visit Assessments to start an active test or Results to inspect your CO-wise breakdown.`,
-    };
+    if (q.includes("exam") || q.includes("test") || q.includes("assessment")) {
+      const openList = upcomingAssessments
+        .filter((a) => ["SCHEDULED", "LIVE"].includes(a.status))
+        .map((a) => `${a.courseCode} ${a.title} (${a.status})`)
+        .join(", ");
+      return replyWith(
+        openList
+          ? `Available exams for you: ${openList}. Open Assessments in the sidebar to begin.`
+          : `No live exams are scheduled right now. You have completed ${studentSummary.completedCount} exam(s) with a ${studentSummary.avgPct}% average.`
+      );
+    }
   }
 
-  if (q.includes("gap") || q.includes("coverage") || q.includes("co")) {
+  const matchedCourse = courses.find(
+    (c) =>
+      q.includes(c.code.toLowerCase()) || q.includes(c.title.toLowerCase())
+  );
+  if (matchedCourse) {
+    return replyWith(
+      `${matchedCourse.code} · ${matchedCourse.title} (${matchedCourse.semester}):\n• Questions in bank: ${matchedCourse.totalQuestions}\n• Course Outcomes (${matchedCourse.outcomesCount}): ${(matchedCourse.outcomes || []).join("; ")}`
+    );
+  }
+
+  if (q.includes("course") || q.includes("subject")) {
+    const summary = courses
+      .map(
+        (c) =>
+          `• ${c.code} ${c.title}: ${c.totalQuestions} questions, ${c.outcomesCount} COs`
+      )
+      .join("\n");
+    return replyWith(`Active institutional courses (${courses.length}):\n${summary}`);
+  }
+
+  if (
+    q.includes("mcq") ||
+    q.includes("draft") ||
+    q.includes("generate") ||
+    q.includes("write a question") ||
+    q.includes("question on") ||
+    q.includes("question about")
+  ) {
+    const topicMatch = message
+      .replace(
+        /^(please\s+)?(generate|write|create|give me|draft)\s+(an?\s+)?(mcq|short|long|code)?\s*(question)?\s*(on|about|for)?\s*/i,
+        ""
+      )
+      .trim();
+    const topic = topicMatch || "Binary Search Trees";
+    return replyWith(
+      `Here is a sample MCQ draft on "${topic}":\n\nQ: Which property accurately defines ${topic}?\nA) Preserves core structural invariant and predictable complexity\nB) Requires unbounded memory for single-element lookup\nC) Disables deterministic ordering across nodes\nD) Executes only on static compile-time constants\nAnswer: A | Bloom: Understand | Difficulty: Easy\n\nTip: Use Question Bank → + New question → ✦ Generate draft to customize all 6 question types.`
+    );
+  }
+
+  if (q.includes("bloom")) {
+    return replyWith(
+      "Bloom's Taxonomy has 6 cognitive levels used in QBank: 1) Remember (define/state), 2) Understand (explain/summarize), 3) Apply (trace/solve), 4) Analyze (compare/differentiate), 5) Evaluate (justify/critique), and 6) Create (design/implement)."
+    );
+  }
+  if (
+    q.includes("kr-20") ||
+    q.includes("reliability") ||
+    q.includes("discrimination") ||
+    q.includes("difficulty index")
+  ) {
+    return replyWith(
+      "Item Analysis metrics in QBank:\n• Difficulty Index (p): Share of students answering correctly (0.30–0.80 is ideal; >0.85 is Too Easy).\n• Discrimination (D): Top group score minus bottom group score (negative D indicates a flawed key or distractor).\n• KR-20 Reliability: Internal consistency across test items (target ≥ 0.70)."
+    );
+  }
+  if (
+    q.includes("ssr") ||
+    q.includes("ssg") ||
+    q.includes("isr") ||
+    q.includes("app router") ||
+    q.includes("server action")
+  ) {
+    return replyWith(
+      "INT257 Next.js Rendering & Architecture in QBank:\n• SSG/ISR: Public landing page (/) revalidates every 60s.\n• SSR: Dashboard, Papers, Results & Item Analysis fetch fresh SQLite data via Server Components.\n• Server Actions & Route Handlers: Contact form, question mutations, blueprints, and exam auto-save."
+    );
+  }
+
+  if (
+    q.includes("gap") ||
+    q.includes("coverage") ||
+    q.includes("course outcome") ||
+    /\bcos?\b/.test(q)
+  ) {
     const lowCos = coBreakdown
       .filter((c) => c.count <= 3)
       .map((c) => `${c.courseCode} ${c.coCode} (${c.count} approved)`);
-    return {
-      mode: "offline",
-      modelUsed: "Offline AI",
-      reply: lowCos.length
-        ? `Bank coverage check across ${courses.length} courses (${approvedCount} total approved questions): Low inventory detected in ${lowCos.join(", ")}. Author and approve more questions in those COs before generating Set A/B/C papers.`
-        : `All Course Outcomes across ${courses.length} courses currently have healthy approved question coverage (${approvedCount} approved questions total).`,
-    };
+    return replyWith(
+      lowCos.length
+        ? `Bank coverage check (${approvedCount} total approved): Low inventory in ${lowCos.join(", ")}. Author and approve more questions in those COs before generating Set A/B/C papers.`
+        : `All Course Outcomes across ${courses.length} courses have healthy coverage (${approvedCount} approved questions total).`
+    );
   }
 
-  if (q.includes("moderat") || q.includes("review") || q.includes("pending")) {
-    return {
-      mode: "offline",
-      modelUsed: "Offline AI",
-      reply: `There are currently ${inReviewCount} question(s) awaiting moderation and ${pendingHodCount} paper(s) awaiting HoD approval. Open the Moderation Queue to use the AI Review Drafter, verify CO/Bloom tags, and approve vetted questions into the bank.`,
-    };
+  if (
+    q.includes("moderat") ||
+    q.includes("review") ||
+    q.includes("pending") ||
+    q.includes("hod") ||
+    q.includes("approve")
+  ) {
+    return replyWith(
+      `Pending Governance:\n• Questions awaiting moderation: ${inReviewCount}${pendingList.length ? `\n  (${pendingList.join("; ")})` : ""}\n• Exam papers awaiting HoD approval: ${pendingHodCount}\n\nOpen Moderation or Papers to review and approve.`
+    );
   }
 
-  if (q.includes("blueprint") || q.includes("paper") || q.includes("set")) {
-    return {
-      mode: "offline",
-      modelUsed: "Offline AI",
-      reply: `You currently have ${papersCount} generated exam paper(s) across ${courses.length} courses. Open Blueprints to run the AI Blueprint Advisor for balanced CO/Bloom rows, or open Papers to manage each paper's isolated Question Set (add/remove/swap questions and set random per-student draw counts).`,
-    };
+  if (
+    q.includes("blueprint") ||
+    q.includes("paper") ||
+    /\bsets?\b/.test(q) ||
+    q.includes("random")
+  ) {
+    const paperLines = recentPapers
+      .slice(0, 4)
+      .map(
+        (p) =>
+          `• ${p.courseCode} ${p.title} (${p.setLabel}): ${p.poolSize} in set, draws ${p.questionCount || p.poolSize}/student [${p.status}]`
+      )
+      .join("\n");
+    return replyWith(
+      `You have ${papersCount} exam paper(s). Each paper owns an isolated Question Set:\n${paperLines || "No papers generated yet."}\n\nOpen Papers → Manage set & preview to add, remove, swap, or change the random per-student count.`
+    );
   }
 
-  return {
-    mode: "offline",
-    modelUsed: "Offline AI",
-    reply: `QBank Snapshot for ${user.role}: ${approvedCount} approved questions, ${inReviewCount} awaiting moderation, ${papersCount} exam papers (${pendingHodCount} pending HoD), and ${assessmentsCount} assessments across ${courses.length} courses. Ask me about CO coverage gaps, blueprint balancing, moderation backlog, or exam setup!`,
-  };
+  if (
+    q.includes("assessment") ||
+    q.includes("exam") ||
+    q.includes("test") ||
+    q.includes("schedule") ||
+    q.includes("upcoming")
+  ) {
+    const list = upcomingAssessments
+      .map((a) => `• ${a.courseCode} · ${a.title} [${a.status}]`)
+      .join("\n");
+    return replyWith(
+      `Assessments (${assessmentsCount} total):\n${list || "None scheduled yet."}`
+    );
+  }
+
+  if (
+    q.includes("student") ||
+    q.includes("faculty") ||
+    q.includes("user") ||
+    q.includes("role") ||
+    q.includes("admin") ||
+    q.includes("flag") ||
+    q.includes("analysis")
+  ) {
+    const roleSummary = Object.entries(userCountsByRole)
+      .map(([role, count]) => `${count} ${role}`)
+      .join(", ");
+    const studentCount =
+      studentStats?.totalStudents ?? userCountsByRole.STUDENT ?? 0;
+    const studentStatus = studentStats?.byStatus
+      ? Object.entries(studentStats.byStatus)
+          .map(([st, cnt]) => `${cnt} ${st.toLowerCase()}`)
+          .join(", ")
+      : "";
+    return replyWith(
+      `Institution Overview: ${totalUsers} registered user(s)${roleSummary ? ` (${roleSummary})` : ""}, including ${studentCount} student(s)${studentStatus ? ` (${studentStatus})` : ""}, ${approvedCount} approved questions, and ${flaggedCount} item-analysis flagged question(s).`
+    );
+  }
+
+  return replyWith(
+    `I received: "${message}". Connect your Groq API keys under Users & Courses → ✦ AI Model (or GROQ_API_KEY in .env) for live Groq responses.\n\nMeanwhile, ask me about:\n• "How many questions did I create?"\n• Any course (e.g. "Show INT257" or "List courses")\n• "Upcoming assessments" or "Show my papers"\n• "Draft an MCQ on AVL trees" or "Explain KR-20 reliability"`
+  );
 }
 
 export async function assistQuestionAuthoring({
@@ -449,7 +576,7 @@ export async function assistQuestionAuthoring({
   const outcomeListStr = outcomes.map((o) => `${o.code}: ${o.title}`).join("; ");
 
   if (mode === "SUGGEST_TAGS") {
-    const aiRes = await callConfiguredModel({
+    const aiRes = await callGroqModel({
       systemInstruction: `You are an Outcome-Based Education (OBE) curriculum tagger. Return JSON with keys: courseOutcomeCode (one of ${outcomes
         .map((o) => o.code)
         .join(", ")}), bloomLevel (Remember|Understand|Apply|Analyze|Evaluate|Create), difficulty (Easy|Medium|Hard), topicLabel, marks (integer 1-10), explanation (concise marking scheme).`,
@@ -462,7 +589,7 @@ export async function assistQuestionAuthoring({
       const matchedCo =
         outcomes.find((o) => o.code === g.courseOutcomeCode) || outcomes[0];
       return {
-        mode: aiRes.provider,
+        mode: "groq",
         modelUsed: aiRes.model,
         suggestion: {
           courseOutcomeId: matchedCo?.id || "",
@@ -491,8 +618,7 @@ export async function assistQuestionAuthoring({
     };
   }
 
-  // GENERATE_DRAFT mode
-  const aiRes = await callConfiguredModel({
+  const aiRes = await callGroqModel({
     systemInstruction: `You are an expert university professor for ${course?.code} ${course?.title}. Generate one ${type} question strictly as JSON with keys: text, options (array of 4 strings for MCQ, else []), correctAnswer (index "0".."3" for MCQ, "True"/"False" for TRUE_FALSE, or model answer string), explanation, bloomLevel, difficulty, courseOutcomeCode (one of ${outcomes
       .map((o) => o.code)
       .join(", ")}), topicLabel, marks (number), starterCode (for CODE), testCases (array of {input, expectedOutput, hidden} for CODE).`,
@@ -505,7 +631,7 @@ export async function assistQuestionAuthoring({
     const matchedCo =
       outcomes.find((o) => o.code === d.courseOutcomeCode) || outcomes[0];
     return {
-      mode: aiRes.provider,
+      mode: "groq",
       modelUsed: aiRes.model,
       draft: {
         ...d,
@@ -667,7 +793,7 @@ export async function adviseBlueprint({
     };
   });
 
-  const aiRes = await callConfiguredModel({
+  const aiRes = await callGroqModel({
     systemInstruction: `You are an OBE exam blueprint advisor. Given course CO inventory and target totalMarks (${totalMarks}), return JSON with: summary (string), gaps (array of strings), recommendedRows (array of {courseOutcomeCode, bloomLevel, difficulty, questionType, quantity, marksEach} whose quantity*marksEach sums close to ${totalMarks}).`,
     prompt: `Course: ${course?.code} ${course?.title}\nInventory: ${JSON.stringify(inventory)}`,
     expectJson: true,
@@ -689,7 +815,7 @@ export async function adviseBlueprint({
       };
     });
     return {
-      mode: aiRes.provider,
+      mode: "groq",
       modelUsed: aiRes.model,
       summary: g.summary,
       gaps: g.gaps || [],
@@ -784,7 +910,7 @@ export async function adviseBlueprint({
 }
 
 export async function assistModerationReview({ question }) {
-  const aiRes = await callConfiguredModel({
+  const aiRes = await callGroqModel({
     systemInstruction: `You are an academic Question Bank Moderator. Audit the question's Bloom verb alignment, clarity, difficulty, and marking scheme. Return JSON: { comment: string, tagChecks: { co: boolean, bloom: boolean, difficulty: boolean, topic: boolean }, verdictSuggestion: "APPROVE" | "REQUEST_CHANGES" }.`,
     prompt: `Type: ${question.type}\nCourse: ${question.course?.code}\nCO: ${question.courseOutcome?.code}\nBloom: ${question.bloomLevel}\nDifficulty: ${question.difficulty}\nTopic: ${question.topicLabel}\nText: ${question.text}\nExplanation: ${question.explanation}`,
     expectJson: true,
@@ -792,7 +918,7 @@ export async function assistModerationReview({ question }) {
 
   if (aiRes?.output?.comment) {
     return {
-      mode: aiRes.provider,
+      mode: "groq",
       modelUsed: aiRes.model,
       review: aiRes.output,
     };
@@ -847,7 +973,7 @@ export async function assistModerationReview({ question }) {
 }
 
 export async function assistStudentStudyCoach({ attempt, coList = [] }) {
-  const aiRes = await callConfiguredModel({
+  const aiRes = await callGroqModel({
     systemInstruction: `You are a supportive university academic tutor. Given a student's exam score and CO-wise breakdown, write a concise 3-bullet personalized study plan (under 90 words).`,
     prompt: `Exam: ${attempt.assessment?.title}\nScore: ${attempt.totalScore}/${attempt.maxScore}\nCO breakdown: ${JSON.stringify(coList)}`,
     expectJson: false,
@@ -855,7 +981,7 @@ export async function assistStudentStudyCoach({ attempt, coList = [] }) {
 
   if (aiRes) {
     return {
-      mode: aiRes.provider,
+      mode: "groq",
       modelUsed: aiRes.model,
       coachingText: aiRes.output,
     };

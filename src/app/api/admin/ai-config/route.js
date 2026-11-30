@@ -5,13 +5,27 @@ import { getSessionUser } from "@/lib/auth";
 import {
   getActiveAiConfig,
   testAiConnection,
-  DEFAULT_AI_MODELS,
+  DEFAULT_GROQ_MODELS,
 } from "@/lib/aiAssistant";
 import { logError } from "@/lib/logger";
 
 function maskKey(key) {
   if (!key || key.length < 6) return key ? "••••••" : "";
   return `••••••${key.slice(-4)}`;
+}
+
+function formatSanitized(cfg) {
+  const keys = Array.isArray(cfg.apiKeys) ? cfg.apiKeys : [];
+  return {
+    provider: cfg.provider,
+    model: cfg.model,
+    source: cfg.source,
+    keySlots: [0, 1, 2].map((idx) => ({
+      hasKey: Boolean(keys[idx]),
+      masked: maskKey(keys[idx] || ""),
+    })),
+    presets: DEFAULT_GROQ_MODELS,
+  };
 }
 
 export async function GET() {
@@ -21,18 +35,10 @@ export async function GET() {
       return NextResponse.json({ error: "Admin access required" }, { status: 403 });
     }
     const cfg = await getActiveAiConfig();
-    return NextResponse.json({
-      provider: cfg.provider,
-      model: cfg.model,
-      baseUrl: cfg.baseUrl,
-      hasApiKey: Boolean(cfg.apiKey),
-      maskedApiKey: maskKey(cfg.apiKey),
-      source: cfg.source,
-      presets: DEFAULT_AI_MODELS,
-    });
+    return NextResponse.json(formatSanitized(cfg));
   } catch (err) {
     logError("AdminAiConfigAPI:GET", err);
-    return NextResponse.json({ error: "Failed to load AI config" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to load Groq AI config" }, { status: 500 });
   }
 }
 
@@ -44,37 +50,29 @@ export async function POST(request) {
     }
 
     const body = await request.json();
-    const provider = String(body.provider || "offline").toLowerCase();
-    const model = String(body.model || "").trim();
-    const baseUrl = String(body.baseUrl || "").trim();
-    const submittedKey = String(body.apiKey || "").trim();
-
-    if (!["gemini", "ollama", "openai", "offline"].includes(provider)) {
-      return NextResponse.json({ error: "Unsupported AI provider" }, { status: 400 });
-    }
+    const provider = body.provider === "offline" ? "offline" : "groq";
+    const model = String(body.model || "qwen/qwen3.8-27b").trim();
+    const submittedKeys = Array.isArray(body.apiKeys) ? body.apiKeys : [];
 
     const existing = await getActiveAiConfig();
-    const apiKey = submittedKey || (existing.provider === provider ? existing.apiKey : "");
+    const existingKeys = Array.isArray(existing.apiKeys) ? existing.apiKeys : [];
+
+    // Preserve existing key in each slot if input is left blank, or clear if explicitly flagged
+    const mergedKeys = [0, 1, 2]
+      .map((idx) => {
+        const incoming = String(submittedKeys[idx] || "").trim();
+        if (incoming === "__CLEAR__") return "";
+        return incoming || existingKeys[idx] || "";
+      })
+      .filter(Boolean);
 
     const payload = {
-      provider,
+      provider: provider === "offline" ? "offline" : mergedKeys.length > 0 ? "groq" : "offline",
       model:
-        model ||
-        (provider === "gemini"
-          ? "gemini-2.0-flash"
-          : provider === "ollama"
-          ? "llama3.2"
-          : provider === "openai"
-          ? "gpt-4o-mini"
-          : "qbank-offline-engine"),
-      baseUrl:
-        baseUrl ||
-        (provider === "ollama"
-          ? "http://localhost:11434"
-          : provider === "openai"
-          ? "https://api.openai.com/v1"
-          : ""),
-      apiKey,
+        provider === "offline"
+          ? "qbank-offline-engine"
+          : model || "qwen/qwen3.8-27b",
+      apiKeys: provider === "offline" ? [] : mergedKeys,
     };
 
     await prisma.systemSetting.upsert({
@@ -91,22 +89,18 @@ export async function POST(request) {
         action: "UPDATED_AI_MODEL",
         entityType: "SystemSetting",
         entityId: "ai_config",
-        details: `Configured AI model: ${payload.provider} (${payload.model})`,
+        details: `Configured Groq AI (${payload.model}) with ${payload.apiKeys.length} key(s)`,
       },
     });
 
     revalidatePath("/users-courses");
     return NextResponse.json({
       ok: true,
-      provider: payload.provider,
-      model: payload.model,
-      baseUrl: payload.baseUrl,
-      hasApiKey: Boolean(payload.apiKey),
-      maskedApiKey: maskKey(payload.apiKey),
+      ...formatSanitized({ ...payload, source: "database" }),
     });
   } catch (err) {
     logError("AdminAiConfigAPI:POST", err);
-    return NextResponse.json({ error: "Failed to save AI model" }, { status: 500 });
+    return NextResponse.json({ error: "Failed to save Groq AI config" }, { status: 500 });
   }
 }
 
@@ -118,16 +112,21 @@ export async function PUT(request) {
     }
     const body = await request.json();
     const existing = await getActiveAiConfig();
-    const provider = String(body.provider || existing.provider).toLowerCase();
-    const apiKey =
-      String(body.apiKey || "").trim() ||
-      (existing.provider === provider ? existing.apiKey : "");
+    const existingKeys = Array.isArray(existing.apiKeys) ? existing.apiKeys : [];
+    const submittedKeys = Array.isArray(body.apiKeys) ? body.apiKeys : [];
+
+    const testKeys = [0, 1, 2]
+      .map((idx) => {
+        const incoming = String(submittedKeys[idx] || "").trim();
+        if (incoming === "__CLEAR__") return "";
+        return incoming || existingKeys[idx] || "";
+      })
+      .filter(Boolean);
 
     const result = await testAiConnection({
-      provider,
-      model: String(body.model || existing.model).trim(),
-      baseUrl: String(body.baseUrl || existing.baseUrl).trim(),
-      apiKey,
+      provider: body.provider === "offline" ? "offline" : "groq",
+      model: String(body.model || existing.model || "qwen/qwen3.8-27b").trim(),
+      apiKeys: testKeys,
     });
     return NextResponse.json(result);
   } catch (err) {

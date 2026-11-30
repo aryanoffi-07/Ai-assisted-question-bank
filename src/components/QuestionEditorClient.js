@@ -161,7 +161,7 @@ export default function QuestionEditorClient({
         if (d.topicLabel) setTopicLabel(d.topicLabel);
         if (d.marks) setMarks(d.marks);
         setAiNotice(
-          `Draft generated (${data.mode === "gemini" ? "Gemini Live" : "Smart Offline AI"}). Review and adjust before saving.`
+          `Draft generated (${data.mode === "groq" ? "Groq Live" : "Smart Offline AI"}). Review and adjust before saving.`
         );
       }
     } catch {
@@ -202,7 +202,7 @@ export default function QuestionEditorClient({
         if (s.marks) setMarks(s.marks);
         if (s.explanation && !explanation.trim()) setExplanation(s.explanation);
         setAiNotice(
-          `Tags & marking scheme suggested (${data.mode === "gemini" ? "Gemini Live" : "Smart Offline AI"}).`
+          `Tags & marking scheme suggested (${data.mode === "groq" ? "Groq Live" : "Smart Offline AI"}).`
         );
       }
     } catch {

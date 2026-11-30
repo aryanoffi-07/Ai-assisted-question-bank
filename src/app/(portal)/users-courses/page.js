@@ -1,5 +1,5 @@
 import prisma from "@/lib/prisma";
-import { getActiveAiConfig, DEFAULT_AI_MODELS } from "@/lib/aiAssistant";
+import { getActiveAiConfig, DEFAULT_GROQ_MODELS } from "@/lib/aiAssistant";
 import UsersCoursesClient from "@/components/UsersCoursesClient";
 
 export const metadata = {
@@ -43,16 +43,20 @@ export default async function UsersCoursesPage() {
     if (d) difficultyScales = JSON.parse(d.valueJson);
   } catch {}
 
+  const keys = Array.isArray(activeAi.apiKeys) ? activeAi.apiKeys : [];
   const sanitizedAi = {
     provider: activeAi.provider,
     model: activeAi.model,
-    baseUrl: activeAi.baseUrl,
-    hasApiKey: Boolean(activeAi.apiKey),
-    maskedApiKey: activeAi.apiKey
-      ? `••••••${activeAi.apiKey.slice(-4)}`
-      : "",
     source: activeAi.source,
-    presets: DEFAULT_AI_MODELS,
+    keySlots: [0, 1, 2].map((idx) => ({
+      hasKey: Boolean(keys[idx]),
+      masked: keys[idx]
+        ? keys[idx].length < 6
+          ? "••••••"
+          : `••••••${keys[idx].slice(-4)}`
+        : "",
+    })),
+    presets: DEFAULT_GROQ_MODELS,
   };
 
   return (

@@ -65,7 +65,7 @@ export default function PortalAiCopilot({ user }) {
           { role: "assistant", content: data.error || "Could not get a reply." },
         ]);
       } else {
-        setModeLabel(data.modelUsed || (data.mode === "gemini" ? "Gemini Live" : "Offline AI"));
+        setModeLabel(data.modelUsed || (data.mode === "groq" ? "Groq Live" : "Offline AI"));
         setMessages((prev) => [
           ...prev,
           { role: "assistant", content: data.reply },
