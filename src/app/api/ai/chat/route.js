@@ -32,8 +32,6 @@ export async function POST(request) {
       flaggedQuestions,
       myQuestions,
       blueprintsCount,
-      myQuestions,
-      blueprintsCount,
     ] = await Promise.all([
       prisma.course.findMany({
         include: {
@@ -76,11 +74,6 @@ export async function POST(request) {
         select: { status: true },
       }),
       prisma.blueprint.count(),
-      prisma.question.findMany({
-        where: { authorId: user.id },
-        select: { status: true },
-      }),
-      prisma.blueprint.count(),
     ]);
 
     const questionsByStatus = {};
@@ -104,11 +97,6 @@ export async function POST(request) {
       totalStudents: userCountsByRole.STUDENT || 0,
       byStatus: studentStatusCounts,
     };
-
-    const myQuestionsByStatus = {};
-    for (const mq of myQuestions) {
-      myQuestionsByStatus[mq.status] = (myQuestionsByStatus[mq.status] || 0) + 1;
-    }
 
     const myQuestionsByStatus = {};
     for (const mq of myQuestions) {
