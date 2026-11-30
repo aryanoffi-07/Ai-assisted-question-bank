@@ -1,4 +1,5 @@
 import prisma from "@/lib/prisma";
+import { getActiveAiConfig, DEFAULT_AI_MODELS } from "@/lib/aiAssistant";
 import UsersCoursesClient from "@/components/UsersCoursesClient";
 
 export const metadata = {
@@ -8,7 +9,7 @@ export const metadata = {
 export const dynamic = "force-dynamic";
 
 export default async function UsersCoursesPage() {
-  const [users, courses, settings, auditLogs] = await Promise.all([
+  const [users, courses, settings, auditLogs, activeAi] = await Promise.all([
     prisma.user.findMany({
       select: {
         id: true,
@@ -30,6 +31,7 @@ export default async function UsersCoursesPage() {
       orderBy: { createdAt: "desc" },
       take: 40,
     }),
+    getActiveAiConfig(),
   ]);
 
   let bloomLevels = [];
@@ -41,6 +43,18 @@ export default async function UsersCoursesPage() {
     if (d) difficultyScales = JSON.parse(d.valueJson);
   } catch {}
 
+  const sanitizedAi = {
+    provider: activeAi.provider,
+    model: activeAi.model,
+    baseUrl: activeAi.baseUrl,
+    hasApiKey: Boolean(activeAi.apiKey),
+    maskedApiKey: activeAi.apiKey
+      ? `••••••${activeAi.apiKey.slice(-4)}`
+      : "",
+    source: activeAi.source,
+    presets: DEFAULT_AI_MODELS,
+  };
+
   return (
     <UsersCoursesClient
       users={users}
@@ -48,6 +62,7 @@ export default async function UsersCoursesPage() {
       bloomLevels={bloomLevels}
       difficultyScales={difficultyScales}
       auditLogs={auditLogs}
+      initialAiConfig={sanitizedAi}
     />
   );
 }

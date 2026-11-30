@@ -14,6 +14,8 @@ import {
   assistModerationReview,
   assistStudentStudyCoach,
   runPortalCopilot,
+  resolveEnvAiConfig,
+  testAiConnection,
 } from "../src/lib/aiAssistant.js";
 
 test("RBAC enforces strict role-based navigation permissions", () => {
@@ -299,4 +301,9 @@ test("AI Assistant offline engine handles authoring, blueprint advice, moderatio
     },
   });
   assert.ok(chatRes.reply.includes("CO4"));
+
+  const envCfg = resolveEnvAiConfig();
+  assert.ok(envCfg.provider);
+  const offlineTest = await testAiConnection({ provider: "offline" });
+  assert.equal(offlineTest.ok, true);
 });

@@ -9,6 +9,14 @@ const TABS = [
   { key: "courses", label: "Courses & outcomes" },
   { key: "scales", label: "Bloom & difficulty scales" },
   { key: "audit", label: "Audit log" },
+  { key: "ai", label: "✦ AI Model" },
+];
+
+const AI_PROVIDERS = [
+  { key: "gemini", label: "Google Gemini", defaultModel: "gemini-2.0-flash", defaultUrl: "" },
+  { key: "ollama", label: "Ollama (Local)", defaultModel: "llama3.2", defaultUrl: "http://localhost:11434" },
+  { key: "openai", label: "OpenAI / Compatible", defaultModel: "gpt-4o-mini", defaultUrl: "https://api.openai.com/v1" },
+  { key: "offline", label: "Offline AI Engine", defaultModel: "qbank-offline-engine", defaultUrl: "" },
 ];
 
 export default function UsersCoursesClient({
@@ -17,6 +25,7 @@ export default function UsersCoursesClient({
   bloomLevels,
   difficultyScales,
   auditLogs,
+  initialAiConfig,
 }) {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState("users");
@@ -69,6 +78,77 @@ export default function UsersCoursesClient({
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
+
+  // AI Model Config State
+  const [aiProvider, setAiProvider] = useState(
+    initialAiConfig?.provider || "offline"
+  );
+  const [aiModel, setAiModel] = useState(
+    initialAiConfig?.model || "qbank-offline-engine"
+  );
+  const [aiBaseUrl, setAiBaseUrl] = useState(initialAiConfig?.baseUrl || "");
+  const [aiApiKey, setAiApiKey] = useState("");
+  const [aiHasSavedKey, setAiHasSavedKey] = useState(
+    Boolean(initialAiConfig?.hasApiKey)
+  );
+  const [aiMaskedKey, setAiMaskedKey] = useState(
+    initialAiConfig?.maskedApiKey || ""
+  );
+  const [aiTestResult, setAiTestResult] = useState(null);
+  const [aiBusy, setAiBusy] = useState(false);
+
+  async function handleSaveAiConfig(e) {
+    e.preventDefault();
+    setAiBusy(true);
+    setAiTestResult(null);
+    setMsg("");
+    setErr("");
+    try {
+      const res = await fetch("/api/admin/ai-config", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: aiProvider,
+          model: aiModel,
+          baseUrl: aiBaseUrl,
+          apiKey: aiApiKey,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setErr(data.error || "Failed to save AI model configuration.");
+      } else {
+        setAiApiKey("");
+        setAiHasSavedKey(Boolean(data.hasApiKey));
+        setAiMaskedKey(data.maskedApiKey || "");
+        setMsg(`Active AI model updated: ${data.provider} (${data.model}).`);
+        router.refresh();
+      }
+    } finally {
+      setAiBusy(false);
+    }
+  }
+
+  async function handleTestAiConnection() {
+    setAiBusy(true);
+    setAiTestResult(null);
+    try {
+      const res = await fetch("/api/admin/ai-config", {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          provider: aiProvider,
+          model: aiModel,
+          baseUrl: aiBaseUrl,
+          apiKey: aiApiKey,
+        }),
+      });
+      const data = await res.json();
+      setAiTestResult(data);
+    } finally {
+      setAiBusy(false);
+    }
+  }
 
   const departments = useMemo(() => {
     const s = new Set(users.map((u) => u.department).filter(Boolean));
@@ -567,6 +647,201 @@ export default function UsersCoursesClient({
                 ))}
               </tbody>
             </table>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Tab 5: AI Model Configuration */}
+      {activeTab === "ai" ? (
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          <form
+            onSubmit={handleSaveAiConfig}
+            className="lg:col-span-8 bg-white border border-gray-200 rounded-xl p-6 space-y-5 shadow-2xs"
+          >
+            <div>
+              <h2 className="text-base font-bold text-gray-900">
+                Configure Institutional AI Model
+              </h2>
+              <p className="text-xs text-gray-500 mt-1">
+                Choose a live LLM provider (Google Gemini, Local Ollama, or
+                OpenAI-compatible endpoint) or run the built-in Offline AI
+                engine. All 4 AI assistants use this configuration immediately.
+              </p>
+            </div>
+
+            <div>
+              <span className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-2">
+                AI Provider
+              </span>
+              <div className="flex flex-wrap gap-2">
+                {AI_PROVIDERS.map((p) => {
+                  const active = aiProvider === p.key;
+                  return (
+                    <button
+                      key={p.key}
+                      type="button"
+                      onClick={() => {
+                        setAiProvider(p.key);
+                        setAiModel(p.defaultModel);
+                        setAiBaseUrl(p.defaultUrl);
+                        setAiTestResult(null);
+                      }}
+                      className={`px-3.5 py-1.5 rounded-full text-xs font-medium border transition-colors ${
+                        active
+                          ? "bg-[#162A6E] text-white border-[#162A6E]"
+                          : "bg-white text-gray-700 border-gray-300 hover:bg-gray-50"
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {aiProvider !== "offline" ? (
+              <div className="space-y-4">
+                <div>
+                  <label className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
+                    Model name
+                  </label>
+                  <input
+                    type="text"
+                    required
+                    value={aiModel}
+                    onChange={(e) => setAiModel(e.target.value)}
+                    placeholder="e.g. gemini-2.0-flash, llama3.2, gpt-4o-mini"
+                    className="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm"
+                  />
+                  {initialAiConfig?.presets?.[aiProvider] ? (
+                    <div className="flex flex-wrap gap-1.5 mt-2">
+                      {initialAiConfig.presets[aiProvider].map((preset) => (
+                        <button
+                          key={preset}
+                          type="button"
+                          onClick={() => setAiModel(preset)}
+                          className="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1D4ED8] hover:bg-blue-100 text-[11px] font-medium"
+                        >
+                          {preset}
+                        </button>
+                      ))}
+                    </div>
+                  ) : null}
+                </div>
+
+                {(aiProvider === "ollama" || aiProvider === "openai") && (
+                  <div>
+                    <label className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
+                      Endpoint Base URL
+                    </label>
+                    <input
+                      type="url"
+                      value={aiBaseUrl}
+                      onChange={(e) => setAiBaseUrl(e.target.value)}
+                      placeholder={
+                        aiProvider === "ollama"
+                          ? "http://localhost:11434"
+                          : "https://api.openai.com/v1"
+                      }
+                      className="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm"
+                    />
+                  </div>
+                )}
+
+                {(aiProvider === "gemini" || aiProvider === "openai") && (
+                  <div>
+                    <label className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
+                      API Key{" "}
+                      {aiHasSavedKey ? (
+                        <span className="text-emerald-700 font-normal">
+                          (Saved: {aiMaskedKey} — leave blank to keep existing)
+                        </span>
+                      ) : null}
+                    </label>
+                    <input
+                      type="password"
+                      value={aiApiKey}
+                      onChange={(e) => setAiApiKey(e.target.value)}
+                      placeholder={
+                        aiHasSavedKey
+                          ? "Leave blank to keep saved key, or paste new key"
+                          : "Paste your API key"
+                      }
+                      className="w-full rounded-lg border border-gray-300 px-3.5 py-2 text-sm"
+                    />
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="rounded-xl bg-[#F7F4EE] border border-gray-200 p-4 text-xs text-gray-700">
+                Built-in <strong>Offline AI Engine</strong> runs locally with
+                zero API keys or internet access—ideal for offline viva demos.
+              </div>
+            )}
+
+            {aiTestResult ? (
+              <div
+                className={`rounded-xl border px-4 py-3 text-xs ${
+                  aiTestResult.ok
+                    ? "bg-emerald-50 border-emerald-200 text-emerald-800"
+                    : "bg-red-50 border-red-200 text-red-700"
+                }`}
+              >
+                {aiTestResult.ok ? (
+                  <>
+                    <strong>Connected ({aiTestResult.modelUsed})</strong> in{" "}
+                    {aiTestResult.latencyMs}ms: &ldquo;{aiTestResult.reply}
+                    &rdquo;
+                  </>
+                ) : (
+                  aiTestResult.error
+                )}
+              </div>
+            ) : null}
+
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              <button
+                type="button"
+                disabled={aiBusy}
+                onClick={handleTestAiConnection}
+                className="px-4 py-2 rounded-full border border-gray-300 text-xs sm:text-sm font-medium text-gray-800 hover:bg-gray-50 disabled:opacity-50"
+              >
+                {aiBusy ? "Testing..." : "Test model"}
+              </button>
+              <button
+                type="submit"
+                disabled={aiBusy}
+                className="px-4 py-2 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs sm:text-sm font-medium disabled:opacity-50"
+              >
+                {aiBusy ? "Saving..." : "Save AI model"}
+              </button>
+            </div>
+          </form>
+
+          <div className="lg:col-span-4 bg-white border border-gray-200 rounded-xl p-5 space-y-3 shadow-2xs text-xs text-gray-600">
+            <h3 className="text-sm font-bold text-gray-900">
+              Supported Model Options
+            </h3>
+            <p>
+              <strong className="text-gray-900">Google Gemini:</strong> Uses
+              Gemini REST API with{" "}
+              <code className="text-[11px]">gemini-2.0-flash</code> or{" "}
+              <code className="text-[11px]">gemini-2.5-flash</code>.
+            </p>
+            <p>
+              <strong className="text-gray-900">Ollama (Local):</strong> Run{" "}
+              <code className="text-[11px]">ollama run llama3.2</code> on your
+              Mac for free offline local LLM inference with zero API keys.
+            </p>
+            <p>
+              <strong className="text-gray-900">OpenAI / Compatible:</strong>{" "}
+              Works with OpenAI, Groq, or OpenRouter endpoints.
+            </p>
+            <p>
+              <strong className="text-gray-900">Automatic Fallback:</strong> If
+              a cloud/local endpoint is unreachable, QBank automatically falls
+              back to the Smart Offline Engine without breaking any workflow.
+            </p>
           </div>
         </div>
       ) : null}
