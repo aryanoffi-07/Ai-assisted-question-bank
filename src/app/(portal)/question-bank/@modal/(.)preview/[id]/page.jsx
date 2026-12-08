@@ -68,7 +68,7 @@ export default async function InterceptedQuestionPreviewModal({ params }) {
         ) : null}
 
         {question.explanation ? (
-          <div className="rounded-lg bg-[#F7F4EE] border border-gray-200 p-3 text-xs text-gray-700">
+          <div className="rounded-lg spatial-subcard p-3 text-xs text-gray-700">
             <span className="font-semibold">Marking scheme: </span>
             {question.explanation}
           </div>

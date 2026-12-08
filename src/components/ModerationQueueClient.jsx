@@ -166,19 +166,19 @@ export default function ModerationQueueClient({
 
       {/* 3 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-2xs">
+        <div className="spatial-glass-strong rounded-2xl p-5">
           <p className="text-2xl sm:text-3xl font-bold text-gray-900 tabular-nums">
             {pendingCount}
           </p>
           <p className="text-xs text-gray-500 mt-1">Pending review</p>
         </div>
-        <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-2xs">
+        <div className="spatial-glass-strong rounded-2xl p-5">
           <p className="text-2xl sm:text-3xl font-bold text-gray-900 tabular-nums">
             {changesCount}
           </p>
           <p className="text-xs text-gray-500 mt-1">Changes requested</p>
         </div>
-        <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-2xs">
+        <div className="spatial-glass-strong rounded-2xl p-5">
           <p className="text-2xl sm:text-3xl font-bold text-gray-900 tabular-nums">
             {approvedCount}
           </p>
@@ -189,7 +189,7 @@ export default function ModerationQueueClient({
       {/* Split View */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Queue List */}
-        <div className="lg:col-span-4 bg-white border border-gray-200 rounded-xl overflow-hidden shadow-2xs">
+        <div className="lg:col-span-4 spatial-glass-strong rounded-2xl overflow-hidden">
           <div className="px-4 py-3.5 border-b border-gray-200">
             <h2 className="text-sm font-bold text-gray-900">Assigned to me</h2>
           </div>
@@ -230,7 +230,7 @@ export default function ModerationQueueClient({
         </div>
 
         {/* Right Review Detail Panel */}
-        <div className="lg:col-span-8 bg-white border border-gray-200 rounded-xl p-6 space-y-5 shadow-2xs">
+        <div className="lg:col-span-8 spatial-glass-strong rounded-2xl p-6 space-y-5">
           {!selected ? (
             <p className="text-sm text-gray-500">
               Select a question from the queue to inspect and moderate.

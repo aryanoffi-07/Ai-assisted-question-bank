@@ -45,7 +45,7 @@ export default async function ResultsPage() {
         </p>
       </div>
 
-      <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-2xs">
+      <div className="spatial-glass-strong rounded-2xl overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-left border-collapse text-xs sm:text-sm">
             <thead>

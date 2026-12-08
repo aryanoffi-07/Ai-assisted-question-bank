@@ -7,11 +7,11 @@ export default function QuestionModalShell({ children }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-md flex items-center justify-center p-4"
       onClick={() => router.back()}
     >
       <div
-        className="bg-white border border-gray-200 rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6 shadow-xl"
+        className="spatial-glass-strong rounded-3xl max-w-2xl w-full max-h-[85vh] overflow-y-auto p-6"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex justify-end mb-2">

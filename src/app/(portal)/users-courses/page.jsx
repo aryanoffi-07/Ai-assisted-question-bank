@@ -19,6 +19,7 @@ export default async function UsersCoursesPage() {
         department: true,
         rollNumber: true,
         status: true,
+        avatarUrl: true,
       },
       orderBy: [{ role: "asc" }, { name: "asc" }],
     }),

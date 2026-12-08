@@ -1,16 +1,16 @@
 @import "tailwindcss";
 
 :root {
-  --bg-cream: #f7f4ee;
-  --bg-surface: #ffffff;
-  --navy-950: #111f4d;
-  --navy-900: #162a6e;
+  --bg-cream: #eef2f9;
+  --bg-surface: rgba(255, 255, 255, 0.74);
+  --navy-950: #0a1438;
+  --navy-900: #132563;
   --navy-800: #1d368a;
   --royal-600: #1d4ed8;
   --royal-500: #2563eb;
-  --text-primary: #111827;
-  --text-secondary: #6b7280;
-  --border-light: #e5e7eb;
+  --text-primary: #0f172a;
+  --text-secondary: #475569;
+  --border-light: rgba(255, 255, 255, 0.65);
 }
 
 html {
@@ -18,10 +18,97 @@ html {
 }
 
 body {
-  background-color: var(--bg-cream);
+  background-color: #e9eef8;
+  background-image:
+    radial-gradient(60rem 44rem at 12% -8%, rgba(59, 130, 246, 0.18), transparent 62%),
+    radial-gradient(52rem 40rem at 92% 8%, rgba(99, 102, 241, 0.16), transparent 60%),
+    radial-gradient(48rem 36rem at 55% 96%, rgba(14, 165, 233, 0.14), transparent 60%),
+    radial-gradient(40rem 30rem at 18% 72%, rgba(245, 236, 220, 0.65), transparent 65%),
+    linear-gradient(155deg, #f3f6fc 0%, #eaeff8 48%, #e4ebf6 100%);
+  background-attachment: fixed;
   color: var(--text-primary);
   font-family: "Inter", "Plus Jakarta Sans", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
+}
+
+/* Spatial Glass Surface System (visionOS-inspired depth, frosted translucency & specular rim highlights) */
+.spatial-glass {
+  background: rgba(255, 255, 255, 0.68);
+  backdrop-filter: blur(22px) saturate(165%);
+  -webkit-backdrop-filter: blur(22px) saturate(165%);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.9),
+    inset 0 -1px 0 rgba(148, 163, 184, 0.12),
+    0 20px 48px -20px rgba(15, 23, 42, 0.18),
+    0 6px 16px -6px rgba(15, 23, 42, 0.08);
+}
+
+.spatial-glass-strong {
+  background: rgba(255, 255, 255, 0.84);
+  backdrop-filter: blur(24px) saturate(175%);
+  -webkit-backdrop-filter: blur(24px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.85);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    0 22px 50px -18px rgba(15, 23, 42, 0.2),
+    0 6px 18px -6px rgba(30, 58, 138, 0.08);
+}
+
+.spatial-glass-dark {
+  background: linear-gradient(
+    160deg,
+    rgba(22, 42, 110, 0.88) 0%,
+    rgba(13, 27, 74, 0.92) 55%,
+    rgba(10, 20, 56, 0.94) 100%
+  );
+  backdrop-filter: blur(26px) saturate(175%);
+  -webkit-backdrop-filter: blur(26px) saturate(175%);
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 -1px 0 rgba(15, 23, 42, 0.35),
+    0 26px 60px -18px rgba(7, 15, 43, 0.55);
+}
+
+.spatial-subcard {
+  background: rgba(248, 250, 255, 0.62);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(255, 255, 255, 0.72);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.8),
+    0 8px 20px -12px rgba(15, 23, 42, 0.12);
+}
+
+.spatial-depth-hover {
+  transition:
+    transform 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    box-shadow 240ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 240ms ease,
+    background-color 240ms ease;
+}
+
+.spatial-depth-hover:hover {
+  transform: translateY(-3px);
+  border-color: rgba(255, 255, 255, 0.95);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.98),
+    0 26px 54px -18px rgba(29, 78, 216, 0.2),
+    0 10px 24px -8px rgba(15, 23, 42, 0.1);
+}
+
+.spatial-pill {
+  backdrop-filter: blur(14px) saturate(150%);
+  -webkit-backdrop-filter: blur(14px) saturate(150%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.45),
+    0 6px 16px -6px rgba(15, 23, 42, 0.18);
+  transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+
+.spatial-pill:hover {
+  transform: translateY(-1px);
 }
 
 /* Custom scrollbar for clean institutional tables and sidebars */
@@ -35,7 +122,7 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: #cbd5e1;
+  background: rgba(148, 163, 184, 0.55);
   border-radius: 9999px;
 }
 
@@ -45,5 +132,15 @@ body {
   }
   body {
     background: #ffffff !important;
+    background-image: none !important;
+  }
+  .spatial-glass,
+  .spatial-glass-strong,
+  .spatial-subcard {
+    background: #ffffff !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+    box-shadow: none !important;
+    border-color: #e5e7eb !important;
   }
 }

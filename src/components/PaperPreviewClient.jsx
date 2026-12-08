@@ -363,7 +363,7 @@ export default function PaperPreviewClient({
 
       {/* Main Split: Printable Paper Question Set + Right Governance Cards */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-8 bg-white border border-gray-200 rounded-xl p-6 sm:p-8 shadow-2xs space-y-6">
+        <div className="lg:col-span-8 spatial-glass-strong rounded-2xl p-6 sm:p-8 space-y-6">
           <div className="text-center border-b border-gray-200 pb-5 space-y-1">
             <p className="text-[11px] font-semibold tracking-widest uppercase text-[#1D4ED8]">
               Lovely Professional University
@@ -463,7 +463,7 @@ export default function PaperPreviewClient({
 
         {/* Right Sidebar: Checks + Approval Trail + Answer Key */}
         <div className="lg:col-span-4 space-y-5 no-print">
-          <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-3 shadow-2xs">
+          <div className="spatial-glass-strong rounded-2xl p-5 space-y-3">
             <h3 className="text-sm font-bold text-gray-900">Checks</h3>
             <div className="space-y-2.5 text-xs">
               <div className="flex items-center gap-2">
@@ -500,7 +500,7 @@ export default function PaperPreviewClient({
             </div>
           </div>
 
-          <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-3 shadow-2xs">
+          <div className="spatial-glass-strong rounded-2xl p-5 space-y-3">
             <h3 className="text-sm font-bold text-gray-900">Approval trail</h3>
             <div className="space-y-2.5 text-xs">
               <div className="flex items-center gap-2">
@@ -554,7 +554,7 @@ export default function PaperPreviewClient({
             </div>
           </div>
 
-          <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-3 shadow-2xs">
+          <div className="spatial-glass-strong rounded-2xl p-5 space-y-3">
             <h3 className="text-sm font-bold text-gray-900">
               Answer key &amp; scheme
             </h3>
@@ -574,8 +574,8 @@ export default function PaperPreviewClient({
 
       {/* Add Question to This Paper's Question Set Modal */}
       {addModalOpen ? (
-        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4 no-print">
-          <div className="bg-white rounded-2xl border border-gray-200 max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[82vh] flex flex-col">
+        <div className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-md flex items-center justify-center p-4 no-print">
+          <div className="spatial-glass-strong rounded-3xl max-w-2xl w-full p-6 space-y-4 max-h-[82vh] flex flex-col">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="text-base font-bold text-gray-900">
@@ -693,8 +693,8 @@ export default function PaperPreviewClient({
 
       {/* Swap Question Modal */}
       {swapTarget ? (
-        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4 no-print">
-          <div className="bg-white rounded-2xl border border-gray-200 max-w-xl w-full p-6 shadow-xl space-y-4 max-h-[80vh] overflow-y-auto">
+        <div className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-md flex items-center justify-center p-4 no-print">
+          <div className="spatial-glass-strong rounded-3xl max-w-xl w-full p-6 space-y-4 max-h-[80vh] overflow-y-auto">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-gray-900">
                 Swap Q{swapTarget.orderIndex} with an approved alternative
@@ -743,8 +743,8 @@ export default function PaperPreviewClient({
 
       {/* Delete Paper Confirmation Modal */}
       {deleteConfirmOpen ? (
-        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4 no-print">
-          <div className="bg-white rounded-2xl border border-gray-200 max-w-md w-full p-6 shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-md flex items-center justify-center p-4 no-print">
+          <div className="spatial-glass-strong rounded-3xl max-w-md w-full p-6 space-y-4">
             <h3 className="text-base font-bold text-gray-900">
               Delete this paper?
             </h3>

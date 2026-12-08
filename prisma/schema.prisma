@@ -16,6 +16,13 @@ model User {
   department     String   @default("Computer Science")
   rollNumber     String?
   status         String   @default("ACTIVE") // ACTIVE | INVITED | INACTIVE
+  avatarUrl      String   @default("")
+  phone          String   @default("")
+  designation    String   @default("")
+  location       String   @default("")
+  dateOfBirth    String   @default("")
+  qualification  String   @default("")
+  bio            String   @default("")
   createdAt      DateTime @default(now())
   updatedAt      DateTime @updatedAt
 

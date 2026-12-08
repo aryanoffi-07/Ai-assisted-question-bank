@@ -223,7 +223,7 @@ export default function QuestionBankClient({
       </div>
 
       {/* Main Filter + Table Card */}
-      <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-2xs space-y-5">
+      <div className="spatial-glass-strong rounded-2xl p-5 space-y-5">
         {/* 6 Dropdown Filters */}
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-3">
           <div>
@@ -512,8 +512,8 @@ export default function QuestionBankClient({
 
       {/* CSV Import Modal */}
       {importOpen ? (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-gray-200 max-w-md w-full p-6 shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="spatial-glass-strong rounded-3xl max-w-md w-full p-6 space-y-4">
             <div className="flex items-center justify-between">
               <h3 className="text-base font-bold text-gray-900">
                 Import questions via CSV
@@ -572,8 +572,8 @@ export default function QuestionBankClient({
 
       {/* Bulk Tag Modal */}
       {bulkOpen ? (
-        <div className="fixed inset-0 z-50 bg-black/40 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-gray-200 max-w-md w-full p-6 shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-950/40 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="spatial-glass-strong rounded-3xl max-w-md w-full p-6 space-y-4">
             <h3 className="text-base font-bold text-gray-900">
               Bulk tag {selectedIds.length} selected questions
             </h3>

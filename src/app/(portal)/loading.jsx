@@ -6,11 +6,11 @@ export default function PortalLoading() {
         {[1, 2, 3, 4].map((i) => (
           <div
             key={i}
-            className="h-28 bg-white border border-gray-200 rounded-xl"
+            className="h-28 spatial-glass-strong rounded-2xl"
           />
         ))}
       </div>
-      <div className="h-64 bg-white border border-gray-200 rounded-xl" />
+      <div className="h-64 spatial-glass-strong rounded-2xl" />
     </div>
   );
 }

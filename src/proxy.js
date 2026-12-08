@@ -15,6 +15,7 @@ const PROTECTED_PREFIXES = [
   "/results",
   "/item-analysis",
   "/users-courses",
+  "/profile",
 ];
 
 function fromBase64Url(input) {

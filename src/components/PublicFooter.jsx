@@ -3,7 +3,7 @@ import ContactForm from "@/components/ContactForm";
 
 export default function PublicFooter({ showContact = true }) {
   return (
-    <footer className="bg-[#162A6E] text-white">
+    <footer className="spatial-glass-dark text-white mt-auto border-t border-white/15">
       {showContact ? (
         <div
           id="contact"

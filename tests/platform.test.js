@@ -32,6 +32,10 @@ test("RBAC enforces strict role-based navigation permissions", () => {
   assert.equal(canAccessPath(ROLES.MODERATOR, "/blueprints"), false);
 
   assert.equal(canAccessPath(ROLES.ADMIN, "/users-courses"), true);
+
+  for (const role of Object.values(ROLES)) {
+    assert.equal(canAccessPath(role, "/profile"), true);
+  }
 });
 
 test("Blueprint coverage calculates allocated marks and CO percentages", () => {

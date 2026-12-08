@@ -23,6 +23,7 @@ export default async function DashboardPage({ searchParams }) {
     totalCourses,
     totalQuestions,
     studentAttempts,
+    dbUser,
   ] = await Promise.all([
     prisma.question.count({ where: { status: "APPROVED" } }),
     prisma.question.count({
@@ -38,6 +39,12 @@ export default async function DashboardPage({ searchParams }) {
           where: { studentId: user.id },
         })
       : Promise.resolve([]),
+    user?.id
+      ? prisma.user.findUnique({
+          where: { id: user.id },
+          select: { avatarUrl: true },
+        })
+      : Promise.resolve(null),
   ]);
 
   let kpis = [];
@@ -125,7 +132,10 @@ export default async function DashboardPage({ searchParams }) {
           >
             {cta.label}
           </Link>
-          <UserBadge user={user} />
+          <UserBadge
+            user={dbUser ? { ...user, avatarUrl: dbUser.avatarUrl } : user}
+            href="/profile"
+          />
         </div>
       </div>
 
@@ -139,7 +149,7 @@ export default async function DashboardPage({ searchParams }) {
         {kpis.map((kpi) => (
           <div
             key={kpi.label}
-            className="bg-white border border-gray-200 rounded-xl p-5 shadow-2xs"
+            className="spatial-glass-strong spatial-depth-hover rounded-2xl p-5"
           >
             <p className="text-2xl sm:text-3xl font-bold text-gray-900 tabular-nums">
               {kpi.value}

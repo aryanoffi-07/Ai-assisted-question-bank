@@ -4,7 +4,7 @@ import Link from "next/link";
 
 export default function PortalError({ error, reset }) {
   return (
-    <div className="bg-white border border-gray-200 rounded-xl p-8 max-w-lg mx-auto my-12 text-center shadow-sm">
+    <div className="spatial-glass-strong rounded-2xl p-8 max-w-lg mx-auto my-12 text-center">
       <h2 className="text-lg font-bold text-gray-900">Workspace Error</h2>
       <p className="text-sm text-gray-600 mt-2 mb-5">
         {error?.message || "Failed to load this module."}

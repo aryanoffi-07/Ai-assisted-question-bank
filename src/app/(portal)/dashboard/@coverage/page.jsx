@@ -62,7 +62,7 @@ export default async function DashboardCoverageSlot() {
   return (
     <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
       {/* Bank coverage by course outcome */}
-      <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-2xs space-y-4">
+      <div className="spatial-glass-strong rounded-2xl p-5 space-y-4">
         <div>
           <h2 className="text-sm sm:text-base font-bold text-gray-900">
             Bank coverage by course outcome
@@ -95,7 +95,7 @@ export default async function DashboardCoverageSlot() {
       </div>
 
       {/* Balance by Bloom level */}
-      <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-2xs space-y-4">
+      <div className="spatial-glass-strong rounded-2xl p-5 space-y-4">
         <div>
           <h2 className="text-sm sm:text-base font-bold text-gray-900">
             Balance by Bloom level

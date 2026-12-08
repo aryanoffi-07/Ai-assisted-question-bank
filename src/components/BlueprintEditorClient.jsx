@@ -415,7 +415,7 @@ export default function BlueprintEditorClient({
 
       {/* Top 3 Metadata Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-2xs">
+        <div className="spatial-glass-strong rounded-2xl p-4">
           <label className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
             Course
           </label>
@@ -444,7 +444,7 @@ export default function BlueprintEditorClient({
           </select>
         </div>
 
-        <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-2xs">
+        <div className="spatial-glass-strong rounded-2xl p-4">
           <label className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
             Total marks
           </label>
@@ -459,7 +459,7 @@ export default function BlueprintEditorClient({
           />
         </div>
 
-        <div className="bg-white border border-gray-200 rounded-xl p-4 shadow-2xs">
+        <div className="spatial-glass-strong rounded-2xl p-4">
           <label className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5">
             Duration (minutes)
           </label>
@@ -477,7 +477,7 @@ export default function BlueprintEditorClient({
 
       {/* Main Split: Blueprint Rows + Coverage & Options */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-8 bg-white border border-gray-200 rounded-xl p-5 space-y-4 shadow-2xs">
+        <div className="lg:col-span-8 spatial-glass-strong rounded-2xl p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="flex items-center gap-3">
               <h2 className="text-sm sm:text-base font-bold text-gray-900">
@@ -664,7 +664,7 @@ export default function BlueprintEditorClient({
 
         {/* Right Sidebar: Coverage & Generation Options */}
         <div className="lg:col-span-4 space-y-5">
-          <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-4 shadow-2xs">
+          <div className="spatial-glass-strong rounded-2xl p-5 space-y-4">
             <div>
               <h2 className="text-sm font-bold text-gray-900">
                 Coverage by outcome
@@ -684,7 +684,7 @@ export default function BlueprintEditorClient({
             </div>
           </div>
 
-          <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-3 shadow-2xs">
+          <div className="spatial-glass-strong rounded-2xl p-5 space-y-3">
             <h2 className="text-sm font-bold text-gray-900">
               Generation options
             </h2>
@@ -746,8 +746,8 @@ export default function BlueprintEditorClient({
 
       {/* Delete Blueprint Confirmation Modal */}
       {deleteBlueprintOpen && blueprint ? (
-        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-gray-200 max-w-md w-full p-6 shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="spatial-glass-strong rounded-3xl max-w-md w-full p-6 space-y-4">
             <h3 className="text-base font-bold text-gray-900">
               Delete blueprint?
             </h3>

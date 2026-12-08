@@ -58,7 +58,7 @@ export default async function QuestionDetailPage({ params }) {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-8 bg-white border border-gray-200 rounded-xl p-6 space-y-5">
+        <div className="lg:col-span-8 spatial-glass-strong rounded-2xl p-6 space-y-5">
           <div className="flex flex-wrap items-center gap-2">
             <StatusBadge value={question.courseOutcome.code} variant="CO" />
             <StatusBadge value={question.bloomLevel} variant="BLOOM" />
@@ -99,7 +99,7 @@ export default async function QuestionDetailPage({ params }) {
           ) : null}
 
           {question.explanation ? (
-            <div className="rounded-xl bg-[#F7F4EE] border border-gray-200 p-4 text-xs sm:text-sm text-gray-700">
+            <div className="rounded-xl spatial-subcard p-4 text-xs sm:text-sm text-gray-700">
               <p className="font-semibold text-gray-900 mb-1">
                 Explanation / Marking scheme
               </p>
@@ -109,7 +109,7 @@ export default async function QuestionDetailPage({ params }) {
         </div>
 
         <div className="lg:col-span-4 space-y-5">
-          <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-3">
+          <div className="spatial-glass-strong rounded-2xl p-5 space-y-3">
             <h2 className="text-sm font-bold text-gray-900">Version history</h2>
             {question.versions.length === 0 ? (
               <p className="text-xs text-gray-500">Initial version v1.</p>
@@ -130,7 +130,7 @@ export default async function QuestionDetailPage({ params }) {
             )}
           </div>
 
-          <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-3">
+          <div className="spatial-glass-strong rounded-2xl p-5 space-y-3">
             <h2 className="text-sm font-bold text-gray-900">
               Moderation comments
             </h2>

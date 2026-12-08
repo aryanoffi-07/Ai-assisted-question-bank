@@ -19,7 +19,7 @@ export default async function DashboardActivitySlot() {
   }
 
   return (
-    <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-2xs">
+    <div className="spatial-glass-strong rounded-2xl p-5">
       <h2 className="text-sm sm:text-base font-bold text-gray-900">
         Recent activity
       </h2>

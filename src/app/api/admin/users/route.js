@@ -41,6 +41,7 @@ export async function POST(request) {
         department: true,
         rollNumber: true,
         status: true,
+        avatarUrl: true,
       },
     });
 
@@ -90,6 +91,7 @@ export async function PATCH(request) {
         role: true,
         department: true,
         status: true,
+        avatarUrl: true,
       },
     });
 

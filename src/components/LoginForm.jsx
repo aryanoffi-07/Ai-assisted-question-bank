@@ -76,7 +76,7 @@ export default function LoginForm() {
   }
 
   return (
-    <div className="w-full max-w-md bg-white border border-gray-200 rounded-2xl p-7 sm:p-8 shadow-sm">
+    <div className="w-full max-w-md spatial-glass-strong rounded-3xl p-7 sm:p-8">
       <h1 className="text-2xl font-bold text-gray-900">Sign in</h1>
       <p className="text-xs sm:text-sm text-gray-500 mt-1">
         Choose your role and use your institutional account.

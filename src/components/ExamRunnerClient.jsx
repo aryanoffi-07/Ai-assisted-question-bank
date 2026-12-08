@@ -188,9 +188,9 @@ export default function ExamRunnerClient({ assessment, attempt, initialItems }) 
   }
 
   return (
-    <div className="min-h-screen bg-[#F7F4EE] flex flex-col">
-      {/* Full-width Navy Exam Top Bar (No Sidebar) */}
-      <header className="bg-[#162A6E] text-white px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4 shadow-sm">
+    <div className="min-h-screen flex flex-col">
+      {/* Floating Spatial Exam Top Bar (No Sidebar) */}
+      <header className="m-3 sm:m-4 mb-0 rounded-2xl spatial-glass-dark text-white px-4 sm:px-8 py-3.5 flex items-center justify-between gap-4">
         <div>
           <p className="text-[10px] font-semibold uppercase tracking-widest text-blue-200">
             {assessment.course.code} {assessment.course.title}
@@ -200,7 +200,7 @@ export default function ExamRunnerClient({ assessment, attempt, initialItems }) 
           </h1>
         </div>
 
-        <div className="text-lg sm:text-2xl font-bold tabular-nums tracking-wider">
+        <div className="px-4 py-1.5 rounded-full bg-white/10 border border-white/20 text-lg sm:text-2xl font-bold tabular-nums tracking-wider">
           {formatClock(secondsLeft)}
         </div>
 
@@ -208,7 +208,7 @@ export default function ExamRunnerClient({ assessment, attempt, initialItems }) 
           type="button"
           disabled={submitting}
           onClick={() => handleSubmitExam(false)}
-          className="px-4 py-2 rounded-lg bg-[#B91C1C] hover:bg-[#991B1B] text-white text-xs sm:text-sm font-medium transition-colors disabled:opacity-60"
+          className="spatial-pill px-4 py-2 rounded-full bg-[#B91C1C] hover:bg-[#991B1B] border border-red-300/30 text-white text-xs sm:text-sm font-medium disabled:opacity-60"
         >
           {submitting ? "Submitting..." : "Submit test"}
         </button>
@@ -217,7 +217,7 @@ export default function ExamRunnerClient({ assessment, attempt, initialItems }) 
       {/* Main Runner Area */}
       <main className="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Question Card */}
-        <div className="lg:col-span-8 bg-white border border-gray-200 rounded-xl p-6 sm:p-7 space-y-5 shadow-2xs">
+        <div className="lg:col-span-8 spatial-glass-strong rounded-2xl p-6 sm:p-7 space-y-5">
           {current ? (
             <>
               <div className="flex items-center justify-between gap-3">
@@ -460,7 +460,7 @@ export default function ExamRunnerClient({ assessment, attempt, initialItems }) 
 
         {/* Right Sidebar: Question Palette + Instructions */}
         <div className="lg:col-span-4 space-y-5">
-          <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-4 shadow-2xs">
+          <div className="spatial-glass-strong rounded-2xl p-5 space-y-4">
             <h2 className="text-sm font-bold text-gray-900">Question palette</h2>
             <div className="grid grid-cols-4 gap-2.5">
               {items.map((it, idx) => {
@@ -504,7 +504,7 @@ export default function ExamRunnerClient({ assessment, attempt, initialItems }) 
             </div>
           </div>
 
-          <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-2.5 shadow-2xs">
+          <div className="spatial-glass-strong rounded-2xl p-5 space-y-2.5">
             <h2 className="text-sm font-bold text-gray-900">Instructions</h2>
             <ul className="list-disc pl-4 space-y-1.5 text-xs text-gray-600">
               <li>Answers are saved automatically.</li>

@@ -4,8 +4,8 @@ export default function VersionCompareModal({ selected, onClose }) {
   if (!selected) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-      <div className="bg-white rounded-2xl border border-gray-200 max-w-2xl w-full p-6 shadow-xl space-y-4 max-h-[80vh] overflow-y-auto">
+    <div className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-md flex items-center justify-center p-4">
+      <div className="spatial-glass-strong rounded-3xl max-w-2xl w-full p-6 space-y-4 max-h-[80vh] overflow-y-auto">
         <div className="flex items-center justify-between">
           <h3 className="text-base font-bold text-gray-900">
             Version history comparison
@@ -23,7 +23,7 @@ export default function VersionCompareModal({ selected, onClose }) {
             {selected.versions.map((v) => (
               <div
                 key={v.id}
-                className="rounded-xl border border-gray-200 bg-[#F7F4EE] p-4 space-y-1.5 text-xs"
+                className="rounded-2xl spatial-subcard p-4 space-y-1.5 text-xs"
               >
                 <div className="flex items-center justify-between font-semibold text-gray-900">
                   <span>

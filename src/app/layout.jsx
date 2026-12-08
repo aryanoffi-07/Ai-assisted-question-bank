@@ -20,7 +20,16 @@ export const metadata = {
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
-      <body className="min-h-screen bg-[#F7F4EE] text-[#111827] antialiased">
+      <body className="min-h-screen text-[#0F172A] antialiased relative selection:bg-blue-500/20">
+        {/* Ambient Spatial Light Layer */}
+        <div
+          aria-hidden="true"
+          className="fixed inset-0 -z-10 overflow-hidden pointer-events-none no-print"
+        >
+          <div className="absolute -top-32 -left-24 w-[32rem] h-[32rem] rounded-full bg-blue-400/15 blur-3xl" />
+          <div className="absolute top-1/4 -right-24 w-[28rem] h-[28rem] rounded-full bg-indigo-400/15 blur-3xl" />
+          <div className="absolute -bottom-32 left-1/3 w-[34rem] h-[34rem] rounded-full bg-sky-300/15 blur-3xl" />
+        </div>
         {children}
       </body>
     </html>

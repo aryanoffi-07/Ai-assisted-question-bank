@@ -4,8 +4,8 @@ import Link from "next/link";
 
 export default function GlobalError({ error, reset }) {
   return (
-    <div className="min-h-screen bg-[#F7F4EE] flex items-center justify-center p-6">
-      <div className="max-w-md w-full bg-white border border-gray-200 rounded-xl p-6 shadow-sm text-center">
+    <div className="min-h-screen flex items-center justify-center p-6">
+      <div className="max-w-md w-full spatial-glass-strong rounded-3xl p-6 text-center">
         <div className="w-10 h-10 rounded-full bg-red-50 text-red-600 flex items-center justify-center mx-auto mb-3 font-bold">
           !
         </div>

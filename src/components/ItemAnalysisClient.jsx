@@ -85,25 +85,25 @@ export default function ItemAnalysisClient({
 
       {/* 4 KPI Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-2xs">
+        <div className="spatial-glass-strong rounded-2xl p-5">
           <p className="text-2xl sm:text-3xl font-bold text-gray-900 tabular-nums">
             {stats.studentCount}
           </p>
           <p className="text-xs text-gray-500 mt-1">Students</p>
         </div>
-        <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-2xs">
+        <div className="spatial-glass-strong rounded-2xl p-5">
           <p className="text-2xl sm:text-3xl font-bold text-gray-900 tabular-nums">
             {stats.averageScorePct}%
           </p>
           <p className="text-xs text-gray-500 mt-1">Average score</p>
         </div>
-        <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-2xs">
+        <div className="spatial-glass-strong rounded-2xl p-5">
           <p className="text-2xl sm:text-3xl font-bold text-gray-900 tabular-nums">
             {stats.reliability}
           </p>
           <p className="text-xs text-gray-500 mt-1">Reliability (KR-20)</p>
         </div>
-        <div className="bg-white border border-gray-200 rounded-xl p-5 shadow-2xs">
+        <div className="spatial-glass-strong rounded-2xl p-5">
           <p className="text-2xl sm:text-3xl font-bold text-gray-900 tabular-nums">
             {stats.flaggedCount}
           </p>
@@ -112,7 +112,7 @@ export default function ItemAnalysisClient({
       </div>
 
       {/* Question Performance Table */}
-      <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-4 shadow-2xs">
+      <div className="spatial-glass-strong rounded-2xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm sm:text-base font-bold text-gray-900">
             Question performance
@@ -194,7 +194,7 @@ export default function ItemAnalysisClient({
 
       {/* Bottom 2 Charts: CO Attainment & Bloom Performance */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-4 shadow-2xs">
+        <div className="spatial-glass-strong rounded-2xl p-5 space-y-4">
           <div>
             <h2 className="text-sm sm:text-base font-bold text-gray-900">
               Course outcome attainment
@@ -216,7 +216,7 @@ export default function ItemAnalysisClient({
           </div>
         </div>
 
-        <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-4 shadow-2xs">
+        <div className="spatial-glass-strong rounded-2xl p-5 space-y-4">
           <div>
             <h2 className="text-sm sm:text-base font-bold text-gray-900">
               Performance by Bloom level

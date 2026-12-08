@@ -1,8 +1,10 @@
 "use client";
 
 import { useState, useMemo } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import StatusBadge from "@/components/StatusBadge";
+import { getInitials } from "@/lib/rbac";
 
 const TABS = [
   { key: "users", label: "Users" },
@@ -344,7 +346,7 @@ export default function UsersCoursesClient({
       {/* Tab 1: Users */}
       {activeTab === "users" ? (
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-          <div className="lg:col-span-8 bg-white border border-gray-200 rounded-xl p-5 space-y-5 shadow-2xs">
+          <div className="lg:col-span-8 spatial-glass-strong rounded-2xl p-5 space-y-5">
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
               <div className="sm:col-span-6">
                 <label className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">
@@ -407,10 +409,38 @@ export default function UsersCoursesClient({
                 </thead>
                 <tbody className="divide-y divide-gray-100">
                   {filteredUsers.map((u) => (
-                    <tr key={u.id} className="hover:bg-stone-50/70">
+                    <tr
+                      key={u.id}
+                      onClick={() => router.push(`/users-courses/${u.id}`)}
+                      className="group cursor-pointer hover:bg-blue-50/50 transition-colors"
+                    >
                       <td className="py-3 pr-4">
-                        <p className="font-semibold text-gray-900">{u.name}</p>
-                        <p className="text-[11px] text-gray-500">{u.email}</p>
+                        <Link
+                          href={`/users-courses/${u.id}`}
+                          onClick={(e) => e.stopPropagation()}
+                          className="flex items-center gap-3"
+                        >
+                          <div className="w-9 h-9 rounded-full overflow-hidden bg-[#162A6E] text-white text-xs font-bold flex items-center justify-center shrink-0 border border-white/60 shadow-xs">
+                            {u.avatarUrl ? (
+                              /* eslint-disable-next-line @next/next/no-img-element */
+                              <img
+                                src={u.avatarUrl}
+                                alt={u.name}
+                                className="w-full h-full object-cover"
+                              />
+                            ) : (
+                              getInitials(u.name, u.role)
+                            )}
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-semibold text-gray-900 group-hover:text-[#1D4ED8] truncate transition-colors">
+                              {u.name}
+                            </p>
+                            <p className="text-[11px] text-gray-500 truncate">
+                              {u.email}
+                            </p>
+                          </div>
+                        </Link>
                       </td>
                       <td className="py-3 pr-3">
                         <StatusBadge value={u.role} />
@@ -422,8 +452,11 @@ export default function UsersCoursesClient({
                       <td className="py-3 text-right">
                         <button
                           type="button"
-                          onClick={() => openEditUser(u)}
-                          className="px-3.5 py-1 rounded-full border border-gray-300 text-xs font-medium text-gray-700 hover:bg-gray-50"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            openEditUser(u);
+                          }}
+                          className="px-3.5 py-1 rounded-full border border-gray-300 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50"
                         >
                           Edit
                         </button>
@@ -437,7 +470,7 @@ export default function UsersCoursesClient({
 
           {/* Right Column: CS201 Course Outcomes + Role Permissions */}
           <div className="lg:col-span-4 space-y-5">
-            <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-3 shadow-2xs">
+            <div className="spatial-glass-strong rounded-2xl p-5 space-y-3">
               <div className="flex items-center justify-between gap-2">
                 <div>
                   <h2 className="text-sm font-bold text-gray-900">
@@ -483,7 +516,7 @@ export default function UsersCoursesClient({
               </div>
             </div>
 
-            <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-2.5 shadow-2xs">
+            <div className="spatial-glass-strong rounded-2xl p-5 space-y-2.5">
               <h2 className="text-sm font-bold text-gray-900">
                 Role permissions
               </h2>
@@ -520,7 +553,7 @@ export default function UsersCoursesClient({
           {courses.map((c) => (
             <div
               key={c.id}
-              className="bg-white border border-gray-200 rounded-xl p-5 space-y-3 shadow-2xs"
+              className="spatial-glass-strong rounded-2xl p-5 space-y-3"
             >
               <div className="flex items-center justify-between">
                 <span className="px-2.5 py-0.5 rounded-full bg-blue-50 text-[#1D4ED8] text-xs font-bold">
@@ -562,7 +595,7 @@ export default function UsersCoursesClient({
       {/* Tab 3: Bloom & Difficulty Scales */}
       {activeTab === "scales" ? (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-3 shadow-2xs">
+          <div className="spatial-glass-strong rounded-2xl p-5 space-y-3">
             <h2 className="text-sm font-bold text-gray-900">
               Bloom&apos;s Taxonomy Cognitive Levels
             </h2>
@@ -582,7 +615,7 @@ export default function UsersCoursesClient({
             </div>
           </div>
 
-          <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-3 shadow-2xs">
+          <div className="spatial-glass-strong rounded-2xl p-5 space-y-3">
             <h2 className="text-sm font-bold text-gray-900">
               Difficulty Calibration Bands
             </h2>
@@ -606,7 +639,7 @@ export default function UsersCoursesClient({
 
       {/* Tab 4: Audit Log */}
       {activeTab === "audit" ? (
-        <div className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-2xs">
+        <div className="spatial-glass-strong rounded-2xl overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-left border-collapse text-xs sm:text-sm">
               <thead>
@@ -652,7 +685,7 @@ export default function UsersCoursesClient({
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
           <form
             onSubmit={handleSaveAiConfig}
-            className="lg:col-span-8 bg-white border border-gray-200 rounded-xl p-6 space-y-5 shadow-2xs"
+            className="lg:col-span-8 spatial-glass-strong rounded-2xl p-6 space-y-5"
           >
             <div>
               <h2 className="text-base font-bold text-gray-900">
@@ -758,7 +791,7 @@ export default function UsersCoursesClient({
                 </div>
               </div>
             ) : (
-              <div className="rounded-xl bg-[#F7F4EE] border border-gray-200 p-4 text-xs text-gray-700">
+              <div className="rounded-xl spatial-subcard p-4 text-xs text-gray-700">
                 Built-in <strong>Offline AI Engine</strong> runs locally with
                 zero API keys or internet access—ideal for offline viva demos.
               </div>
@@ -802,7 +835,7 @@ export default function UsersCoursesClient({
             </div>
           </form>
 
-          <div className="lg:col-span-4 bg-white border border-gray-200 rounded-xl p-5 space-y-3 shadow-2xs text-xs text-gray-600">
+          <div className="lg:col-span-4 spatial-glass-strong rounded-2xl p-5 space-y-3 text-xs text-gray-600">
             <h3 className="text-sm font-bold text-gray-900">
               Groq AI 3-Key Failover
             </h3>
@@ -829,8 +862,8 @@ export default function UsersCoursesClient({
 
       {/* Add/Edit User Modal */}
       {userModal ? (
-        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-gray-200 max-w-md w-full p-6 shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="spatial-glass-strong rounded-3xl max-w-md w-full p-6 space-y-4">
             <h3 className="text-base font-bold text-gray-900">
               {userModal.mode === "edit" ? "Edit user" : "Add institutional user"}
             </h3>
@@ -919,8 +952,8 @@ export default function UsersCoursesClient({
 
       {/* Add Outcome Modal */}
       {outcomeModal ? (
-        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-gray-200 max-w-md w-full p-6 shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="spatial-glass-strong rounded-3xl max-w-md w-full p-6 space-y-4">
             <h3 className="text-base font-bold text-gray-900">
               Add outcome to {activeCourse?.code}
             </h3>
@@ -967,8 +1000,8 @@ export default function UsersCoursesClient({
 
       {/* Add Course Modal */}
       {courseModal ? (
-        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-gray-200 max-w-lg w-full max-h-[85vh] overflow-y-auto p-6 shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="spatial-glass-strong rounded-3xl max-w-lg w-full max-h-[85vh] overflow-y-auto p-6 space-y-4">
             <h3 className="text-base font-bold text-gray-900">
               Create new course
             </h3>

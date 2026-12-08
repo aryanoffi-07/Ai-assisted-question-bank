@@ -59,8 +59,8 @@ const FEATURE_BLOCKS = [
 
 export default function FeaturesPage() {
   return (
-    <div className="min-h-screen bg-[#F7F4EE] text-[#111827] flex flex-col">
-      <div className="bg-gradient-to-br from-[#202938] via-[#1B2B57] to-[#0E1E52] text-white">
+    <div className="min-h-screen text-[#0F172A] flex flex-col">
+      <div className="bg-gradient-to-br from-[#111C3D] via-[#162A6E] to-[#0A1438] text-white">
         <PublicNavbar activePath="/features" />
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-14">
           <p className="text-xs font-semibold uppercase tracking-widest text-blue-300">
@@ -76,15 +76,15 @@ export default function FeaturesPage() {
         </div>
       </div>
 
-      <main className="flex-1 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-12">
+      <main className="flex-1 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 space-y-10">
         {FEATURE_BLOCKS.map((feat, idx) => (
           <section
             id={feat.id}
             key={feat.id}
-            className="bg-white border border-gray-200 rounded-2xl p-6 sm:p-8 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-8 items-center"
+            className="spatial-glass-strong spatial-depth-hover rounded-3xl p-6 sm:p-8 grid grid-cols-1 md:grid-cols-12 gap-8 items-center"
           >
             <div
-              className={`md:col-span-6 relative rounded-xl overflow-hidden border border-gray-200 aspect-[16/10] ${
+              className={`md:col-span-6 relative rounded-2xl overflow-hidden border border-white/60 aspect-[16/10] shadow-sm ${
                 idx % 2 === 1 ? "md:order-2" : ""
               }`}
             >

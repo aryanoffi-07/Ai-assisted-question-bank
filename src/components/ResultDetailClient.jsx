@@ -149,14 +149,14 @@ export default function ResultDetailClient({
           </div>
         </div>
 
-        <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-2xs flex flex-col justify-center">
+        <div className="spatial-glass-strong rounded-2xl p-6 flex flex-col justify-center">
           <p className="text-3xl font-bold text-gray-900 tabular-nums">
             {attemptedCount} / {answers.length}
           </p>
           <p className="text-xs text-gray-500 mt-1.5">Questions attempted</p>
         </div>
 
-        <div className="bg-white border border-gray-200 rounded-xl p-6 shadow-2xs flex flex-col justify-center">
+        <div className="spatial-glass-strong rounded-2xl p-6 flex flex-col justify-center">
           <p className="text-3xl font-bold text-gray-900">{rankBand}</p>
           <p className="text-xs text-gray-500 mt-1.5">Class rank band</p>
         </div>
@@ -164,7 +164,7 @@ export default function ResultDetailClient({
 
       {/* Performance by CO + Feedback */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        <div className="lg:col-span-7 bg-white border border-gray-200 rounded-xl p-5 space-y-4 shadow-2xs">
+        <div className="lg:col-span-7 spatial-glass-strong rounded-2xl p-5 space-y-4">
           <div>
             <h2 className="text-sm sm:text-base font-bold text-gray-900">
               Performance by course outcome
@@ -189,7 +189,7 @@ export default function ResultDetailClient({
           </div>
         </div>
 
-        <div className="lg:col-span-5 bg-white border border-gray-200 rounded-xl p-5 space-y-4 shadow-2xs">
+        <div className="lg:col-span-5 spatial-glass-strong rounded-2xl p-5 space-y-4">
           <div className="flex items-center justify-between gap-2">
             <h2 className="text-sm sm:text-base font-bold text-gray-900">
               Feedback
@@ -212,7 +212,7 @@ export default function ResultDetailClient({
               : "Review question-level explanations below."}
           </p>
           {aiCoaching ? (
-            <div className="rounded-xl bg-[#F7F4EE] border border-blue-200/80 p-3.5 text-xs text-gray-800 whitespace-pre-line leading-relaxed">
+            <div className="rounded-xl bg-white/55 border border-blue-200/80 p-3.5 text-xs text-gray-800 whitespace-pre-line leading-relaxed">
               {aiCoaching}
             </div>
           ) : null}
@@ -232,7 +232,7 @@ export default function ResultDetailClient({
       </div>
 
       {/* Question Review Table */}
-      <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-4 shadow-2xs">
+      <div className="spatial-glass-strong rounded-2xl p-5 space-y-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-sm sm:text-base font-bold text-gray-900">
             Question review
@@ -333,8 +333,8 @@ export default function ResultDetailClient({
 
       {/* Rubric Grading Modal for Faculty */}
       {gradingItem ? (
-        <div className="fixed inset-0 z-50 bg-black/45 flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl border border-gray-200 max-w-lg w-full p-6 shadow-xl space-y-4">
+        <div className="fixed inset-0 z-50 bg-slate-950/45 backdrop-blur-md flex items-center justify-center p-4">
+          <div className="spatial-glass-strong rounded-3xl max-w-lg w-full p-6 space-y-4">
             <h3 className="text-base font-bold text-gray-900">
               Rubric Grading · Max {gradingItem.maxMarks} marks
             </h3>

@@ -634,7 +634,7 @@ export default function QuestionEditorClient({
       ) : null}
 
       {/* AI Authoring Assistant Bar */}
-      <div className="bg-white border border-blue-200/80 rounded-xl p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center gap-3">
+      <div className="spatial-glass-strong rounded-2xl border border-blue-200/80 p-4 flex flex-col sm:flex-row sm:items-center gap-3">
         <div className="flex items-center gap-2 shrink-0">
           <span className="px-2.5 py-1 rounded-full bg-[#162A6E] text-white text-xs font-semibold">
             ✦ AI Authoring
@@ -692,7 +692,7 @@ export default function QuestionEditorClient({
               <div
                 key={qIdx}
                 onClick={() => setActiveIndex(qIdx)}
-                className={`bg-white rounded-xl p-6 space-y-6 shadow-2xs border transition-colors ${
+                className={`spatial-glass-strong rounded-2xl p-6 space-y-6 border transition-colors ${
                   isSelected
                     ? "border-[#1D4ED8] ring-1 ring-[#1D4ED8]/20"
                     : "border-gray-200"
@@ -1206,7 +1206,7 @@ export default function QuestionEditorClient({
 
         {/* Right Sidebar: Mandatory Tags + Similar Questions */}
         <div className="lg:col-span-4 space-y-5 lg:sticky lg:top-6">
-          <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-4 shadow-2xs">
+          <div className="spatial-glass-strong rounded-2xl p-5 space-y-4">
             <div>
               <h2 className="text-sm font-bold text-gray-900">
                 {items.length > 1 ? "Batch defaults & course" : "Mandatory tags"}
@@ -1339,7 +1339,7 @@ export default function QuestionEditorClient({
           </div>
 
           {/* Similar questions duplicate detector */}
-          <div className="bg-white border border-gray-200 rounded-xl p-5 space-y-3 shadow-2xs">
+          <div className="spatial-glass-strong rounded-2xl p-5 space-y-3">
             <div>
               <h2 className="text-sm font-bold text-gray-900">
                 Similar questions
@@ -1354,7 +1354,7 @@ export default function QuestionEditorClient({
             {similarMatches.map((m) => (
               <div
                 key={m.id}
-                className="rounded-lg bg-[#F7F4EE] border border-gray-200 p-3 space-y-2"
+                className="rounded-lg spatial-subcard p-3 space-y-2"
               >
                 <p className="text-xs font-semibold text-gray-900 leading-snug">
                   &ldquo;{m.text}&rdquo;

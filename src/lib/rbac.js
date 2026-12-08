@@ -25,6 +25,7 @@ export const ROLE_NAV_ACCESS = {
     "/results",
     "/item-analysis",
     "/users-courses",
+    "/profile",
   ],
   FACULTY: [
     "/dashboard",
@@ -35,6 +36,7 @@ export const ROLE_NAV_ACCESS = {
     "/assessments",
     "/results",
     "/item-analysis",
+    "/profile",
   ],
   MODERATOR: [
     "/dashboard",
@@ -42,6 +44,7 @@ export const ROLE_NAV_ACCESS = {
     "/papers",
     "/moderation",
     "/item-analysis",
+    "/profile",
   ],
   HOD: [
     "/dashboard",
@@ -52,8 +55,9 @@ export const ROLE_NAV_ACCESS = {
     "/assessments",
     "/results",
     "/item-analysis",
+    "/profile",
   ],
-  STUDENT: ["/dashboard", "/assessments", "/results"],
+  STUDENT: ["/dashboard", "/assessments", "/results", "/profile"],
 };
 
 export function canAccessPath(role, pathname) {

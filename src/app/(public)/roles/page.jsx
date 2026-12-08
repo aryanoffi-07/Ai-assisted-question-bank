@@ -84,8 +84,8 @@ const ROLE_CARDS = [
 
 export default function RolesPage() {
   return (
-    <div className="min-h-screen bg-[#F7F4EE] text-[#111827] flex flex-col">
-      <div className="bg-gradient-to-br from-[#202938] via-[#1B2B57] to-[#0E1E52] text-white">
+    <div className="min-h-screen text-[#0F172A] flex flex-col">
+      <div className="bg-gradient-to-br from-[#111C3D] via-[#162A6E] to-[#0A1438] text-white">
         <PublicNavbar activePath="/roles" />
         <div className="max-w-5xl mx-auto px-4 sm:px-6 py-14">
           <p className="text-xs font-semibold uppercase tracking-widest text-blue-300">
@@ -107,9 +107,9 @@ export default function RolesPage() {
           <section
             id={card.id}
             key={card.role}
-            className="bg-white border border-gray-200 rounded-2xl p-6 shadow-sm grid grid-cols-1 md:grid-cols-12 gap-6 items-center"
+            className="spatial-glass-strong spatial-depth-hover rounded-3xl p-6 grid grid-cols-1 md:grid-cols-12 gap-6 items-center"
           >
-            <div className="md:col-span-4 relative rounded-xl overflow-hidden aspect-[16/10] border border-gray-200">
+            <div className="md:col-span-4 relative rounded-2xl overflow-hidden aspect-[16/10] border border-white/60">
               <Image
                 src={card.img}
                 alt={card.title}
@@ -130,16 +130,16 @@ export default function RolesPage() {
                 </div>
                 <Link
                   href={`/login?role=${card.role}`}
-                  className="px-4 py-2 rounded-lg bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-medium"
+                  className="spatial-pill px-4 py-2 rounded-full bg-[#1D4ED8] hover:bg-[#1E40AF] text-white text-xs font-medium"
                 >
                   Sign in as {card.title.split(" ")[0]}
                 </Link>
               </div>
-              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-gray-600 pt-1">
+              <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-gray-700 pt-1">
                 {card.capabilities.map((cap) => (
                   <li
                     key={cap}
-                    className="rounded-lg bg-[#F7F4EE] border border-gray-200/80 px-3 py-2"
+                    className="rounded-xl spatial-subcard px-3 py-2"
                   >
                     {cap}
                   </li>

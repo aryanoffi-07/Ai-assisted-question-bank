@@ -25,12 +25,20 @@ export default async function LandingPage() {
   } catch {}
 
   return (
-    <div className="min-h-screen bg-[#F7F4EE] text-[#111827]">
-      {/* Dark Hero Section with Top Navigation */}
-      <div className="bg-gradient-to-br from-[#202938] via-[#1B2B57] to-[#0E1E52] text-white">
+    <div className="min-h-screen text-[#0F172A]">
+      {/* Dark Spatial Hero Section with Floating Glass Navigation */}
+      <div className="relative overflow-hidden bg-gradient-to-br from-[#0F172A] via-[#162A6E] to-[#0A1438] text-white">
+        <div
+          aria-hidden="true"
+          className="absolute -top-24 left-1/4 w-96 h-96 rounded-full bg-blue-500/20 blur-3xl pointer-events-none"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute bottom-0 right-1/5 w-80 h-80 rounded-full bg-indigo-400/20 blur-3xl pointer-events-none"
+        />
         <PublicNavbar activePath="/" />
 
-        <section className="max-w-4xl mx-auto px-4 sm:px-6 pt-16 pb-14 text-center">
+        <section className="relative z-10 max-w-4xl mx-auto px-4 sm:px-6 pt-14 pb-12 text-center">
           <h1 className="text-3xl sm:text-5xl font-bold tracking-tight leading-tight text-white">
             Assessment built on a
             <br />
@@ -44,22 +52,22 @@ export default async function LandingPage() {
           <div className="mt-7 flex flex-wrap items-center justify-center gap-3">
             <Link
               href="/contact"
-              className="px-6 py-2.5 rounded-full border border-white/50 text-white text-sm font-medium hover:bg-white/10 transition-colors"
+              className="spatial-pill px-6 py-2.5 rounded-full bg-white/10 border border-white/35 text-white text-sm font-medium hover:bg-white/20"
             >
               Request a demo
             </Link>
             <Link
               href="/login"
-              className="px-6 py-2.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] text-white text-sm font-medium transition-colors"
+              className="spatial-pill px-6 py-2.5 rounded-full bg-[#2563EB] hover:bg-[#1D4ED8] border border-blue-300/40 text-white text-sm font-medium"
             >
               Open workspace
             </Link>
           </div>
         </section>
 
-        {/* 3-Column Hero Strip */}
-        <div className="border-t border-white/15 bg-black/15">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/15 text-center">
+        {/* 3-Column Floating Spatial Glass Hero Strip */}
+        <div className="relative z-10 max-w-5xl mx-auto px-4 sm:px-6 pb-8">
+          <div className="rounded-3xl bg-white/10 backdrop-blur-2xl border border-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_20px_50px_-15px_rgba(0,0,0,0.4)] grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/15 text-center">
             <div className="py-5 px-4">
               <p className="text-sm font-semibold text-white">Governed bank</p>
               <p className="text-xs text-slate-300 mt-1">
@@ -117,18 +125,20 @@ export default async function LandingPage() {
               </Link>
             </div>
           </div>
-          <div className="relative rounded-2xl overflow-hidden border border-gray-200 bg-[#DDD6C5] shadow-sm aspect-[16/10]">
-            <Image
-              src="/images/campus-library.jpg"
-              alt="Lovely Professional University Library & Study Hall"
-              fill
-              priority
-              sizes="(max-width: 768px) 100vw, 50vw"
-              className="object-cover"
-            />
-            <span className="absolute bottom-3 left-3 px-2.5 py-1 rounded bg-black/60 text-[10px] font-semibold tracking-wider uppercase text-white backdrop-blur-sm">
-              Campus · Library &amp; Study Hall
-            </span>
+          <div className="relative rounded-3xl overflow-hidden spatial-glass p-2 aspect-[16/10]">
+            <div className="relative w-full h-full rounded-2xl overflow-hidden">
+              <Image
+                src="/images/campus-library.jpg"
+                alt="Lovely Professional University Library & Study Hall"
+                fill
+                priority
+                sizes="(max-width: 768px) 100vw, 50vw"
+                className="object-cover"
+              />
+              <span className="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-black/55 border border-white/20 text-[10px] font-semibold tracking-wider uppercase text-white backdrop-blur-md">
+                Campus · Library &amp; Study Hall
+              </span>
+            </div>
           </div>
         </div>
 
@@ -177,8 +187,8 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* Section 3: What the platform does (Navy Band with generated images) */}
-      <section className="bg-[#162A6E] text-white py-16">
+      {/* Section 3: What the platform does (Spatial Navy Band) */}
+      <section className="spatial-glass-dark text-white py-16 border-y border-white/15">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="text-center mb-10">
             <h2 className="text-2xl sm:text-3xl font-bold">
@@ -189,10 +199,10 @@ export default async function LandingPage() {
             </p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-0 rounded-2xl overflow-hidden shadow-lg border border-white/10">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
             <Link
               href="/features#question-bank"
-              className="group bg-white text-gray-900 flex flex-col"
+              className="group spatial-glass-strong spatial-depth-hover rounded-3xl overflow-hidden text-gray-900 flex flex-col"
             >
               <div className="h-44 relative overflow-hidden bg-[#CFC8B6]">
                 <Image
@@ -221,7 +231,7 @@ export default async function LandingPage() {
 
             <Link
               href="/features#blueprints"
-              className="group bg-white text-gray-900 flex flex-col border-t md:border-t-0 md:border-l border-gray-200"
+              className="group spatial-glass-strong spatial-depth-hover rounded-3xl overflow-hidden text-gray-900 flex flex-col"
             >
               <div className="h-44 relative overflow-hidden bg-[#4D4738]">
                 <Image
@@ -250,7 +260,7 @@ export default async function LandingPage() {
 
             <Link
               href="/features#online-assessment"
-              className="group bg-white text-gray-900 flex flex-col border-t md:border-t-0 md:border-l border-gray-200"
+              className="group spatial-glass-strong spatial-depth-hover rounded-3xl overflow-hidden text-gray-900 flex flex-col"
             >
               <div className="h-44 relative overflow-hidden bg-[#CFC8B6]">
                 <Image
@@ -352,8 +362,8 @@ export default async function LandingPage() {
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="bg-white border border-gray-200 rounded-2xl p-4 space-y-4 shadow-sm">
-              <div className="h-52 rounded-xl relative overflow-hidden bg-[#DCD6C4]">
+            <div className="spatial-glass-strong spatial-depth-hover rounded-3xl p-4 space-y-4">
+              <div className="h-52 rounded-2xl relative overflow-hidden bg-[#DCD6C4]">
                 <Image
                   src="/images/quality-moderation.jpg"
                   alt="Faculty and Moderator reviewing exam papers"
@@ -384,8 +394,8 @@ export default async function LandingPage() {
               </div>
             </div>
 
-            <div className="bg-white border border-gray-200 rounded-2xl p-4 space-y-4 shadow-sm">
-              <div className="h-52 rounded-xl relative overflow-hidden bg-[#423D30]">
+            <div className="spatial-glass-strong spatial-depth-hover rounded-3xl p-4 space-y-4">
+              <div className="h-52 rounded-2xl relative overflow-hidden bg-[#423D30]">
                 <Image
                   src="/images/quality-analytics.jpg"
                   alt="Item Analysis & Outcome Attainment Dashboard"
@@ -485,8 +495,8 @@ export default async function LandingPage() {
         </div>
       </section>
 
-      {/* Testimonials Strip + Footer */}
-      <div className="bg-[#162A6E] text-white border-b border-white/15">
+      {/* Testimonials Strip */}
+      <div className="spatial-glass-dark text-white border-t border-b border-white/15">
         <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-14 grid grid-cols-1 md:grid-cols-2 gap-10">
           <div className="space-y-3">
             <div className="text-amber-400 text-sm tracking-widest">★★★★★</div>
