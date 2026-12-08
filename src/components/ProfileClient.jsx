@@ -55,10 +55,14 @@ export default function ProfileClient({
   const [bio, setBio] = useState(initialUser.bio || "");
 
   // Optional password update
-  const [showPasswordBox, setShowPasswordBox] = useState(false);
+  const [showPasswordBox, setShowPasswordBox] = useState(true);
+  const [showPwText, setShowPwText] = useState(false);
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [pwBusy, setPwBusy] = useState(false);
+  const [pwError, setPwError] = useState("");
+  const [pwNotice, setPwNotice] = useState("");
 
   const [busy, setBusy] = useState(false);
   const [imageBusy, setImageBusy] = useState(false);
@@ -96,21 +100,6 @@ export default function ProfileClient({
     setError("");
     setNotice("");
 
-    if (newPassword || confirmPassword || currentPassword) {
-      if (!currentPassword) {
-        setError("Enter your current password to set a new password.");
-        return;
-      }
-      if (newPassword.length < 6) {
-        setError("New password must be at least 6 characters.");
-        return;
-      }
-      if (newPassword !== confirmPassword) {
-        setError("New password and confirm password do not match.");
-        return;
-      }
-    }
-
     setBusy(true);
     try {
       const res = await fetch("/api/profile", {
@@ -124,9 +113,6 @@ export default function ProfileClient({
           dateOfBirth,
           qualification,
           bio,
-          ...(newPassword
-            ? { currentPassword, newPassword }
-            : {}),
         }),
       });
       const data = await res.json();
@@ -135,10 +121,6 @@ export default function ProfileClient({
       } else if (data.user) {
         setUser(data.user);
         setAvatarUrl(data.user.avatarUrl || "");
-        setCurrentPassword("");
-        setNewPassword("");
-        setConfirmPassword("");
-        setShowPasswordBox(false);
         setNotice("Profile updated successfully.");
         router.refresh();
       }
@@ -146,6 +128,51 @@ export default function ProfileClient({
       setError("Network error while saving profile.");
     } finally {
       setBusy(false);
+    }
+  }
+
+  async function handleChangePassword(e) {
+    e.preventDefault();
+    setPwError("");
+    setPwNotice("");
+
+    if (!currentPassword) {
+      setPwError("Please enter your current password.");
+      return;
+    }
+    if (newPassword.length < 6) {
+      setPwError("New password must be at least 6 characters.");
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      setPwError("New password and confirm password do not match.");
+      return;
+    }
+
+    setPwBusy(true);
+    try {
+      const res = await fetch("/api/profile", {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "CHANGE_PASSWORD",
+          currentPassword,
+          newPassword,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        setPwError(data.error || "Could not update password.");
+      } else {
+        setCurrentPassword("");
+        setNewPassword("");
+        setConfirmPassword("");
+        setPwNotice(data.message || "Password updated successfully.");
+      }
+    } catch {
+      setPwError("Network error while updating password.");
+    } finally {
+      setPwBusy(false);
     }
   }
 
@@ -198,6 +225,7 @@ export default function ProfileClient({
               {designation || `${roleLabel} · ${user.department}`}
             </p>
             <p className="text-xs text-blue-200/80">
+              {user.uniqueId ? `ID: ${user.uniqueId} · ` : ""}
               {user.email}
               {user.rollNumber ? ` · Reg/Roll: ${user.rollNumber}` : ""}
             </p>
@@ -235,10 +263,7 @@ export default function ProfileClient({
         </div>
       ) : null}
 
-      <form
-        onSubmit={handleSave}
-        className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start"
-      >
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Column: Profile Picture (when editable) + Institutional Identity */}
         <div className="lg:col-span-4 space-y-5">
           {!readOnly ? (
@@ -333,6 +358,7 @@ export default function ProfileClient({
             </p>
 
             {[
+              { label: "Unique ID", value: user.uniqueId || "—" },
               { label: "Full name", value: user.name },
               { label: "Role", value: roleLabel },
               { label: "Institutional email", value: user.email },
@@ -427,7 +453,10 @@ export default function ProfileClient({
             </div>
           ) : (
             <>
-              <div className="spatial-glass-strong rounded-3xl p-6 space-y-5">
+              <form
+                onSubmit={handleSave}
+                className="spatial-glass-strong rounded-3xl p-6 space-y-5"
+              >
                 <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
                     <h2 className="text-base font-bold text-gray-900">
@@ -534,73 +563,116 @@ export default function ProfileClient({
                     />
                   </div>
                 </div>
-              </div>
+              </form>
 
-              {/* Optional Password Update Card */}
-              <div className="spatial-glass-strong rounded-3xl p-6 space-y-4">
-                <div className="flex items-center justify-between gap-3">
+              {/* Change Password Card */}
+              <form
+                onSubmit={handleChangePassword}
+                className="spatial-glass-strong rounded-3xl p-6 space-y-4"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-3">
                   <div>
-                    <h2 className="text-sm font-bold text-gray-900">
-                      Account password
+                    <h2 className="text-base font-bold text-gray-900">
+                      Change password
                     </h2>
                     <p className="text-xs text-gray-500 mt-0.5">
-                      Optionally update your login password.
+                      First login password follows{" "}
+                      <code className="text-[11px] font-semibold">
+                        {user.uniqueId ? `${user.uniqueId}@edu` : "UNIQUE_ID@edu"}
+                      </code>
+                      . Update it anytime below.
                     </p>
                   </div>
-                  <button
-                    type="button"
-                    onClick={() => setShowPasswordBox((v) => !v)}
-                    className="px-3.5 py-1.5 rounded-full border border-gray-300 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50"
-                  >
-                    {showPasswordBox ? "Hide" : "Change password"}
-                  </button>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setShowPwText((v) => !v)}
+                      className="px-3 py-1.5 rounded-full border border-gray-300 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50"
+                    >
+                      {showPwText ? "Hide text" : "Show text"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setShowPasswordBox((v) => !v)}
+                      className="px-3 py-1.5 rounded-full border border-gray-300 bg-white text-xs font-medium text-gray-700 hover:bg-gray-50"
+                    >
+                      {showPasswordBox ? "Collapse" : "Expand"}
+                    </button>
+                  </div>
                 </div>
 
+                {pwError ? (
+                  <div className="rounded-2xl bg-red-50/90 border border-red-200 px-3.5 py-2.5 text-xs text-red-700">
+                    {pwError}
+                  </div>
+                ) : null}
+
+                {pwNotice ? (
+                  <div className="rounded-2xl bg-emerald-50/90 border border-emerald-200 px-3.5 py-2.5 text-xs text-emerald-800">
+                    {pwNotice}
+                  </div>
+                ) : null}
+
                 {showPasswordBox ? (
-                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-1">
-                    <div>
-                      <label className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">
-                        Current password
-                      </label>
-                      <input
-                        type="password"
-                        value={currentPassword}
-                        onChange={(e) => setCurrentPassword(e.target.value)}
-                        placeholder="••••••••"
-                        className="w-full rounded-xl border border-gray-300 bg-white/85 px-3 py-2 text-xs"
-                      />
+                  <div className="space-y-4 pt-1">
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">
+                          Current password
+                        </label>
+                        <input
+                          type={showPwText ? "text" : "password"}
+                          value={currentPassword}
+                          onChange={(e) => setCurrentPassword(e.target.value)}
+                          placeholder={
+                            user.uniqueId
+                              ? `e.g. ${user.uniqueId}@edu`
+                              : "Current password"
+                          }
+                          className="w-full rounded-xl border border-gray-300 bg-white/85 px-3 py-2 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">
+                          New password
+                        </label>
+                        <input
+                          type={showPwText ? "text" : "password"}
+                          value={newPassword}
+                          onChange={(e) => setNewPassword(e.target.value)}
+                          placeholder="Min 6 characters"
+                          className="w-full rounded-xl border border-gray-300 bg-white/85 px-3 py-2 text-xs"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">
+                          Confirm password
+                        </label>
+                        <input
+                          type={showPwText ? "text" : "password"}
+                          value={confirmPassword}
+                          onChange={(e) => setConfirmPassword(e.target.value)}
+                          placeholder="Repeat new password"
+                          className="w-full rounded-xl border border-gray-300 bg-white/85 px-3 py-2 text-xs"
+                        />
+                      </div>
                     </div>
-                    <div>
-                      <label className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">
-                        New password
-                      </label>
-                      <input
-                        type="password"
-                        value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
-                        placeholder="Min 6 characters"
-                        className="w-full rounded-xl border border-gray-300 bg-white/85 px-3 py-2 text-xs"
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-[10px] font-semibold uppercase tracking-wider text-gray-500 mb-1">
-                        Confirm password
-                      </label>
-                      <input
-                        type="password"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        placeholder="Repeat new password"
-                        className="w-full rounded-xl border border-gray-300 bg-white/85 px-3 py-2 text-xs"
-                      />
+                    <div className="flex justify-end">
+                      <button
+                        type="submit"
+                        disabled={pwBusy}
+                        className="spatial-pill px-5 py-2 rounded-full bg-[#162A6E] hover:bg-[#1D4ED8] text-white text-xs font-medium disabled:opacity-50"
+                      >
+                        {pwBusy ? "Updating..." : "Update password"}
+                      </button>
                     </div>
                   </div>
                 ) : null}
-              </div>
+              </form>
             </>
           )}
         </div>
-      </form>
+      </div>
     </div>
   );
 }

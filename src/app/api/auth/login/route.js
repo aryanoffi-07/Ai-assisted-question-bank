@@ -6,22 +6,26 @@ import { logError, logInfo } from "@/lib/logger";
 export async function POST(request) {
   try {
     const body = await request.json();
-    const email = String(body.email || "").trim().toLowerCase();
+    const loginInput = String(body.email || "").trim().toLowerCase();
     const password = String(body.password || "");
     const requestedRole = body.role ? String(body.role).toUpperCase() : null;
     const rememberMe = Boolean(body.rememberMe ?? true);
 
-    if (!email || !password) {
+    if (!loginInput || !password) {
       return NextResponse.json(
-        { error: "Email and password are required." },
+        { error: "Login ID and password are required." },
         { status: 400 }
       );
     }
 
-    const user = await prisma.user.findUnique({ where: { email } });
+    const user = await prisma.user.findFirst({
+      where: {
+        OR: [{ email: loginInput }, { uniqueId: loginInput }],
+      },
+    });
     if (!user || !verifyPassword(password, user.passwordHash)) {
       return NextResponse.json(
-        { error: "Invalid institutional email or password." },
+        { error: "Invalid login ID or password." },
         { status: 401 }
       );
     }
@@ -58,6 +62,7 @@ export async function POST(request) {
     return NextResponse.json({
       user: {
         id: user.id,
+        uniqueId: user.uniqueId || null,
         name: user.name,
         email: user.email,
         role: user.role,

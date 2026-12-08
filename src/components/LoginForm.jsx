@@ -4,11 +4,11 @@ import { useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 
 const ROLES = [
-  { key: "FACULTY", label: "Faculty", demoEmail: "faculty@lpu.edu.in" },
-  { key: "MODERATOR", label: "Moderator", demoEmail: "moderator@lpu.edu.in" },
-  { key: "HOD", label: "HoD", demoEmail: "hod@lpu.edu.in" },
-  { key: "ADMIN", label: "Admin", demoEmail: "admin@lpu.edu.in" },
-  { key: "STUDENT", label: "Student", demoEmail: "student@lpu.edu.in" },
+  { key: "FACULTY", label: "Faculty", demoEmail: "40001@edu.in", demoPass: "40001@edu" },
+  { key: "MODERATOR", label: "Moderator", demoEmail: "1001@edu.in", demoPass: "1001@edu" },
+  { key: "HOD", label: "HoD", demoEmail: "10001@edu.in", demoPass: "10001@edu" },
+  { key: "ADMIN", label: "Admin", demoEmail: "101@edu.in", demoPass: "101@edu" },
+  { key: "STUDENT", label: "Student", demoEmail: "100001@edu.in", demoPass: "100001@edu" },
 ];
 
 export default function LoginForm() {
@@ -18,11 +18,12 @@ export default function LoginForm() {
     ? searchParams.get("role")
     : "FACULTY";
 
+  const initialRoleObj =
+    ROLES.find((r) => r.key === initialRole) || ROLES[0];
+
   const [selectedRole, setSelectedRole] = useState(initialRole);
-  const [email, setEmail] = useState(
-    ROLES.find((r) => r.key === initialRole)?.demoEmail || "faculty@lpu.edu.in"
-  );
-  const [password, setPassword] = useState("Lpu@2026");
+  const [email, setEmail] = useState(initialRoleObj.demoEmail);
+  const [password, setPassword] = useState(initialRoleObj.demoPass);
   const [rememberMe, setRememberMe] = useState(true);
   const [error, setError] = useState("");
   const [info, setInfo] = useState("");
@@ -33,6 +34,7 @@ export default function LoginForm() {
   function handleRoleSelect(roleObj) {
     setSelectedRole(roleObj.key);
     setEmail(roleObj.demoEmail);
+    setPassword(roleObj.demoPass);
     setError("");
     setInfo("");
   }
@@ -43,7 +45,7 @@ export default function LoginForm() {
     setInfo("");
 
     if (!email.trim() || !password) {
-      setError("Please provide both institutional email and password.");
+      setError("Please provide both institutional login ID and password.");
       return;
     }
 
@@ -109,20 +111,20 @@ export default function LoginForm() {
           </div>
         </div>
 
-        {/* Email */}
+        {/* Login ID */}
         <div>
           <label
             htmlFor="login-email"
             className="block text-[11px] font-semibold uppercase tracking-wider text-gray-500 mb-1.5"
           >
-            Institutional Email
+            Login ID (UNIQUE_ID@edu.in)
           </label>
           <input
             id="login-email"
-            type="email"
+            type="text"
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            placeholder="name@lpu.edu.in"
+            placeholder="e.g. 40001@edu.in"
             required
             className="w-full rounded-lg border border-gray-300 px-3.5 py-2.5 text-sm text-gray-900 placeholder-gray-400 focus:outline-none focus:ring-2 focus:ring-[#1D4ED8] focus:border-transparent"
           />
@@ -162,7 +164,7 @@ export default function LoginForm() {
             type="button"
             onClick={() =>
               setInfo(
-                `Demo accounts use password "Lpu@2026". Contact Examination Cell for institutional resets.`
+                `First-time password format is UNIQUE_ID@edu (e.g. ${activeRoleObj.demoPass}). You can change your password anytime from My Profile.`
               )
             }
             className="text-[#1D4ED8] hover:underline font-medium"
@@ -194,7 +196,8 @@ export default function LoginForm() {
         <div className="pt-2 border-t border-gray-100 text-[11px] text-gray-500 text-center space-y-1">
           <p>Need access? Contact your department administrator.</p>
           <p className="text-gray-400">
-            Academic Demo: selecting any role above pre-fills its seeded LPU account (`Lpu@2026`).
+            First password format: <code>UNIQUE_ID@edu</code> (e.g.{" "}
+            <code>{activeRoleObj.demoPass}</code>). Update anytime in My Profile.
           </p>
         </div>
       </form>

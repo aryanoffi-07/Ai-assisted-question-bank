@@ -2,6 +2,11 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { canAccessPath, ROLES } from "../src/lib/rbac.js";
 import {
+  formatFirstPassword,
+  formatLoginEmail,
+  isValidUniqueIdForRole,
+} from "../src/lib/uniqueId.js";
+import {
   computeBlueprintCoverage,
   selectQuestionsForBlueprint,
   pickRandomQuestionsFromSet,
@@ -331,4 +336,26 @@ test("AI Assistant offline engine handles authoring, blueprint advice, moderatio
   assert.ok(batchRes.drafts[1].starterCode && batchRes.drafts[1].testCases.length >= 2);
   assert.ok(batchRes.drafts[1].language && batchRes.drafts[1].timeLimitSec >= 1);
   assert.ok(batchRes.drafts[2].options.length >= 2 && batchRes.drafts[2].options[0].left);
+});
+
+test("User unique IDs enforce role ranges and generate UNIQUE_ID@edu first passwords", () => {
+  // Admin: 3-digit (100-999)
+  assert.equal(isValidUniqueIdForRole("ADMIN", "101"), true);
+  assert.equal(isValidUniqueIdForRole("ADMIN", "1001"), false);
+  // Moderator: 4-digit (1000-9999)
+  assert.equal(isValidUniqueIdForRole("MODERATOR", "1001"), true);
+  assert.equal(isValidUniqueIdForRole("MODERATOR", "101"), false);
+  // HoD: 5-digit reserved first 30000 (10000-39999)
+  assert.equal(isValidUniqueIdForRole("HOD", "10001"), true);
+  assert.equal(isValidUniqueIdForRole("HOD", "39999"), true);
+  assert.equal(isValidUniqueIdForRole("HOD", "40000"), false);
+  // Faculty: 5-digit remaining (40000-99999)
+  assert.equal(isValidUniqueIdForRole("FACULTY", "40001"), true);
+  assert.equal(isValidUniqueIdForRole("FACULTY", "39999"), false);
+  // Student: 6-digit+ (100000+)
+  assert.equal(isValidUniqueIdForRole("STUDENT", "100001"), true);
+  assert.equal(isValidUniqueIdForRole("STUDENT", "1000001"), true);
+  assert.equal(isValidUniqueIdForRole("STUDENT", "99999"), false);
+  assert.equal(formatLoginEmail("40001"), "40001@edu.in");
+  assert.equal(formatFirstPassword("40001"), "40001@edu");
 });

@@ -162,7 +162,8 @@ export default function UsersCoursesClient({
       if (
         q &&
         !u.name.toLowerCase().includes(q) &&
-        !u.email.toLowerCase().includes(q)
+        !u.email.toLowerCase().includes(q) &&
+        !(u.uniqueId || "").toLowerCase().includes(q)
       ) {
         return false;
       }
@@ -204,22 +205,35 @@ export default function UsersCoursesClient({
       const res = await fetch("/api/admin/users", {
         method: isEdit ? "PATCH" : "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          id: userModal?.id,
-          name: formName,
-          email: formEmail,
-          role: formRole,
-          department: formDept,
-          status: formStatus,
-          rollNumber: formRoll || null,
-        }),
+        body: JSON.stringify(
+          isEdit
+            ? {
+                id: userModal?.id,
+                name: formName,
+                role: formRole,
+                department: formDept,
+                status: formStatus,
+                rollNumber: formRoll || null,
+              }
+            : {
+                name: formName,
+                role: formRole,
+                department: formDept,
+                status: formStatus,
+                rollNumber: formRoll || null,
+              }
+        ),
       });
       const data = await res.json();
       if (!res.ok) {
         setErr(data.error || "Failed to save user.");
       } else {
         setUserModal(null);
-        setMsg(isEdit ? "User updated." : "User created.");
+        setMsg(
+          isEdit
+            ? "User updated."
+            : `Created ${data.user?.name || "user"} · Login ID: ${data.user?.email || "—"} · Unique ID: ${data.user?.uniqueId || "—"} · First password: ${data.initialPassword || "UNIQUE_ID@edu"}`
+        );
         router.refresh();
       }
     } finally {
@@ -438,6 +452,11 @@ export default function UsersCoursesClient({
                             </p>
                             <p className="text-[11px] text-gray-500 truncate">
                               {u.email}
+                              {u.uniqueId ? (
+                                <span className="ml-2 font-mono font-semibold text-[#162A6E]">
+                                  ID: {u.uniqueId}
+                                </span>
+                              ) : null}
                             </p>
                           </div>
                         </Link>
@@ -876,16 +895,6 @@ export default function UsersCoursesClient({
                 placeholder="Full name"
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
               />
-              {userModal.mode === "add" ? (
-                <input
-                  type="email"
-                  required
-                  value={formEmail}
-                  onChange={(e) => setFormEmail(e.target.value)}
-                  placeholder="email@lpu.edu.in"
-                  className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
-                />
-              ) : null}
               <div className="grid grid-cols-2 gap-3">
                 <select
                   value={formRole}
@@ -910,6 +919,7 @@ export default function UsersCoursesClient({
               </div>
               <input
                 type="text"
+                required
                 value={formDept}
                 onChange={(e) => setFormDept(e.target.value)}
                 placeholder="Department"
@@ -920,9 +930,19 @@ export default function UsersCoursesClient({
                   type="text"
                   value={formRoll}
                   onChange={(e) => setFormRoll(e.target.value)}
-                  placeholder="Roll number"
+                  placeholder="Roll number (optional)"
                   className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
                 />
+              ) : null}
+              {userModal.mode === "add" ? (
+                <p className="text-[11px] text-gray-500 bg-blue-50/70 border border-blue-200/70 rounded-xl px-3 py-2 leading-relaxed">
+                  Auto-generates Unique ID (Admin: 3-digit, Moderator: 4-digit,
+                  HoD: 5-digit 10000–39999, Faculty: 5-digit 40000–99999,
+                  Student: 6-digit+), Login ID{" "}
+                  <code className="font-semibold">UNIQUE_ID@edu.in</code>, and
+                  first password{" "}
+                  <code className="font-semibold">UNIQUE_ID@edu</code>.
+                </p>
               ) : null}
               {err ? (
                 <p className="text-xs text-red-700 bg-red-50 border border-red-200 rounded-lg px-3 py-2">
@@ -974,6 +994,14 @@ export default function UsersCoursesClient({
                 placeholder="Outcome title"
                 className="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm"
               />
+              {userModal.mode === "add" ? (
+                <p className="text-[11px] text-gray-500 bg-blue-50/70 border border-blue-200/70 rounded-xl px-3 py-2 leading-relaxed">
+                  Auto-assigns a role-based Unique ID (Admin: 3-digit, Moderator:
+                  4-digit, HoD: 5-digit 10000–39999, Faculty: 5-digit
+                  40000–99999, Student: 6-digit+) and sets the first password to{" "}
+                  <code className="font-semibold">UNIQUE_ID@edu</code>.
+                </p>
+              ) : null}
               {err ? (
                 <p className="text-xs text-red-700">{err}</p>
               ) : null}

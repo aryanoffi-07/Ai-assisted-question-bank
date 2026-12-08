@@ -13,6 +13,7 @@ export default async function UsersCoursesPage() {
     prisma.user.findMany({
       select: {
         id: true,
+        uniqueId: true,
         name: true,
         email: true,
         role: true,

@@ -2,26 +2,10 @@ import { NextResponse } from "next/server";
 import { revalidatePath } from "next/cache";
 import prisma from "@/lib/prisma";
 import { getSessionUser, hashPassword, verifyPassword } from "@/lib/auth";
+import { PROFILE_USER_SELECT } from "@/lib/profileStats";
 import { logError, logInfo } from "@/lib/logger";
 
-export const PROFILE_SELECT = {
-  id: true,
-  name: true,
-  email: true,
-  role: true,
-  department: true,
-  rollNumber: true,
-  status: true,
-  avatarUrl: true,
-  phone: true,
-  designation: true,
-  location: true,
-  dateOfBirth: true,
-  qualification: true,
-  bio: true,
-  createdAt: true,
-  updatedAt: true,
-};
+export const PROFILE_SELECT = PROFILE_USER_SELECT;
 
 function isValidAvatarUrl(url) {
   if (!url) return true;
@@ -72,12 +56,13 @@ export async function PATCH(request) {
       body.role !== undefined ||
       body.email !== undefined ||
       body.status !== undefined ||
-      body.rollNumber !== undefined
+      body.rollNumber !== undefined ||
+      body.uniqueId !== undefined
     ) {
       return NextResponse.json(
         {
           error:
-            "Institutional identity fields (name, role, email, roll number, status) are locked and cannot be edited here.",
+            "Institutional identity fields (unique ID, name, role, email, roll number, status) are locked and cannot be edited here.",
         },
         { status: 400 }
       );
@@ -93,6 +78,48 @@ export async function PATCH(request) {
         { error: "Session user not found. Please log out and sign in again." },
         { status: 401 }
       );
+    }
+
+    if (body.action === "CHANGE_PASSWORD") {
+      const currentPassword = String(body.currentPassword || "");
+      const newPassword = String(body.newPassword || "");
+      if (!currentPassword || !newPassword) {
+        return NextResponse.json(
+          { error: "Current password and new password are required." },
+          { status: 400 }
+        );
+      }
+      if (!verifyPassword(currentPassword, existing.passwordHash)) {
+        return NextResponse.json(
+          { error: "Current password is incorrect." },
+          { status: 400 }
+        );
+      }
+      if (newPassword.length < 6) {
+        return NextResponse.json(
+          { error: "New password must be at least 6 characters." },
+          { status: 400 }
+        );
+      }
+      await prisma.user.update({
+        where: { id: existing.id },
+        data: { passwordHash: hashPassword(newPassword) },
+      });
+      await prisma.auditLog.create({
+        data: {
+          actorId: existing.id,
+          actorName: existing.name,
+          actorRole: existing.role,
+          action: "CHANGED_PASSWORD",
+          entityType: "User",
+          entityId: existing.id,
+          details: "Changed account password",
+        },
+      });
+      return NextResponse.json({
+        ok: true,
+        message: "Password updated successfully.",
+      });
     }
 
     const updateData = {};

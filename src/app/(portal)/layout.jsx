@@ -16,6 +16,7 @@ export default async function PortalLayout({ children }) {
       where: { id: session.id },
       select: {
         id: true,
+        uniqueId: true,
         name: true,
         email: true,
         role: true,

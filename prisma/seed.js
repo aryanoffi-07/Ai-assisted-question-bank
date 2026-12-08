@@ -31,14 +31,16 @@ async function main() {
   await prisma.systemSetting.deleteMany();
   await prisma.user.deleteMany();
 
-  const defaultPass = hashPassword("Lpu@2026");
-
   // 1. Users (all 5 roles + extra students for real item analysis)
+  // Role IDs: Admin (3-digit), Moderator (4-digit), HoD (5-digit 10000-39999),
+  // Faculty (5-digit 40000-99999), Student (6-digit+ 100000+)
+  // Login ID follows UNIQUE_ID@edu.in and initial password follows UNIQUE_ID@edu
   const admin = await prisma.user.create({
     data: {
+      uniqueId: "101",
       name: "Dr. Rajeev Sharma",
-      email: "admin@lpu.edu.in",
-      passwordHash: defaultPass,
+      email: "101@edu.in",
+      passwordHash: hashPassword("101@edu"),
       role: "ADMIN",
       department: "Examination Cell",
       status: "ACTIVE",
@@ -47,9 +49,10 @@ async function main() {
 
   const faculty = await prisma.user.create({
     data: {
+      uniqueId: "40001",
       name: "Prof. Ananya Verma",
-      email: "faculty@lpu.edu.in",
-      passwordHash: defaultPass,
+      email: "40001@edu.in",
+      passwordHash: hashPassword("40001@edu"),
       role: "FACULTY",
       department: "Computer Science",
       status: "ACTIVE",
@@ -58,9 +61,10 @@ async function main() {
 
   const facultyB = await prisma.user.create({
     data: {
+      uniqueId: "40002",
       name: "Prof. Vikramaditya Nair",
-      email: "vikram.nair@lpu.edu.in",
-      passwordHash: defaultPass,
+      email: "40002@edu.in",
+      passwordHash: hashPassword("40002@edu"),
       role: "FACULTY",
       department: "Computer Science",
       status: "ACTIVE",
@@ -69,9 +73,10 @@ async function main() {
 
   const moderator = await prisma.user.create({
     data: {
+      uniqueId: "1001",
       name: "Dr. Meenakshi Iyer",
-      email: "moderator@lpu.edu.in",
-      passwordHash: defaultPass,
+      email: "1001@edu.in",
+      passwordHash: hashPassword("1001@edu"),
       role: "MODERATOR",
       department: "Computer Science",
       status: "ACTIVE",
@@ -80,9 +85,10 @@ async function main() {
 
   const hod = await prisma.user.create({
     data: {
+      uniqueId: "10001",
       name: "Dr. Gurpreet Singh",
-      email: "hod@lpu.edu.in",
-      passwordHash: defaultPass,
+      email: "10001@edu.in",
+      passwordHash: hashPassword("10001@edu"),
       role: "HOD",
       department: "Computer Science",
       status: "ACTIVE",
@@ -91,9 +97,10 @@ async function main() {
 
   const student1 = await prisma.user.create({
     data: {
+      uniqueId: "100001",
       name: "Aryan Kumar",
-      email: "student@lpu.edu.in",
-      passwordHash: defaultPass,
+      email: "100001@edu.in",
+      passwordHash: hashPassword("100001@edu"),
       role: "STUDENT",
       department: "Computer Science",
       rollNumber: "12304512",
@@ -103,21 +110,22 @@ async function main() {
 
   const extraStudents = [];
   const studentNames = [
-    ["Riya Kapoor", "riya.kapoor@lpu.edu.in", "12304518"],
-    ["Kabir Malhotra", "kabir.m@lpu.edu.in", "12304524"],
-    ["Sneha Patel", "sneha.patel@lpu.edu.in", "12304531"],
-    ["Aditya Joshi", "aditya.j@lpu.edu.in", "12304539"],
-    ["Neha Deshmukh", "neha.d@lpu.edu.in", "12304544"],
-    ["Rohan Mehta", "rohan.mehta@lpu.edu.in", "12304552"],
-    ["Tanvi Bansal", "tanvi.b@lpu.edu.in", "12304560"],
+    ["Riya Kapoor", "100002@edu.in", "12304518", "100002"],
+    ["Kabir Malhotra", "100003@edu.in", "12304524", "100003"],
+    ["Sneha Patel", "100004@edu.in", "12304531", "100004"],
+    ["Aditya Joshi", "100005@edu.in", "12304539", "100005"],
+    ["Neha Deshmukh", "100006@edu.in", "12304544", "100006"],
+    ["Rohan Mehta", "100007@edu.in", "12304552", "100007"],
+    ["Tanvi Bansal", "100008@edu.in", "12304560", "100008"],
   ];
 
-  for (const [name, email, rollNumber] of studentNames) {
+  for (const [name, email, rollNumber, uniqueId] of studentNames) {
     const s = await prisma.user.create({
       data: {
+        uniqueId,
         name,
         email,
-        passwordHash: defaultPass,
+        passwordHash: hashPassword(`${uniqueId}@edu`),
         role: "STUDENT",
         department: "Computer Science",
         rollNumber,
@@ -129,9 +137,10 @@ async function main() {
 
   await prisma.user.create({
     data: {
+      uniqueId: "100009",
       name: "Karanveer Gill",
-      email: "karan.gill@lpu.edu.in",
-      passwordHash: defaultPass,
+      email: "100009@edu.in",
+      passwordHash: hashPassword("100009@edu"),
       role: "STUDENT",
       department: "Computer Science",
       rollNumber: "12304599",

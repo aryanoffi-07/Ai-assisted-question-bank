@@ -88,6 +88,7 @@ export async function setSessionCookie(user, rememberMe = true) {
   const token = signSessionToken(
     {
       id: user.id,
+      uniqueId: user.uniqueId || null,
       name: user.name,
       email: user.email,
       role: user.role,

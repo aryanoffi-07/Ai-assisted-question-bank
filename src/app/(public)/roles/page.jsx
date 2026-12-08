@@ -15,7 +15,8 @@ const ROLE_CARDS = [
     role: "FACULTY",
     title: "Faculty",
     subtitle: "Author, Blueprint & Schedule",
-    email: "faculty@lpu.edu.in",
+    email: "40001@edu.in",
+    uniqueId: "40001",
     img: "/images/role-faculty.jpg",
     capabilities: [
       "Create & edit all 6 question types with mandatory CO/Bloom/Difficulty/Topic tags",
@@ -29,7 +30,8 @@ const ROLE_CARDS = [
     role: "MODERATOR",
     title: "Moderator",
     subtitle: "Review, Tag Check & Approve Questions",
-    email: "moderator@lpu.edu.in",
+    email: "1001@edu.in",
+    uniqueId: "1001",
     img: "/images/quality-moderation.jpg",
     capabilities: [
       "Inspect pending questions in the Moderation queue",
@@ -43,7 +45,8 @@ const ROLE_CARDS = [
     role: "HOD",
     title: "Head of Department (HoD)",
     subtitle: "Paper Sign-off & Outcome Attainment",
-    email: "hod@lpu.edu.in",
+    email: "10001@edu.in",
+    uniqueId: "10001",
     img: "/images/role-hod-moderator.jpg",
     capabilities: [
       "Review generated examination papers against blueprint checks",
@@ -57,7 +60,8 @@ const ROLE_CARDS = [
     role: "ADMIN",
     title: "Administrator",
     subtitle: "Users, Courses, Outcomes & Audit",
-    email: "admin@lpu.edu.in",
+    email: "101@edu.in",
+    uniqueId: "101",
     img: "/images/role-admin.jpg",
     capabilities: [
       "Onboard and manage Faculty, Moderators, HoDs, and Students",
@@ -71,7 +75,8 @@ const ROLE_CARDS = [
     role: "STUDENT",
     title: "Student",
     subtitle: "Attempt Exams & Track CO Results",
-    email: "student@lpu.edu.in",
+    email: "100001@edu.in",
+    uniqueId: "100001",
     img: "/images/role-student.jpg",
     capabilities: [
       "View scheduled online assessments from the student dashboard",
@@ -145,9 +150,10 @@ export default function RolesPage() {
                   </li>
                 ))}
               </ul>
-              <p className="text-[11px] text-gray-400">
-                Demo account: <code>{card.email}</code> / Password:{" "}
-                <code>Lpu@2026</code>
+              <p className="text-[11px] text-gray-500">
+                Demo account: <code>{card.email}</code> · ID:{" "}
+                <code>{card.uniqueId}</code> · First password:{" "}
+                <code>{card.uniqueId}@edu</code>
               </p>
             </div>
           </section>

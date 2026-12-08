@@ -2,6 +2,7 @@ import prisma from "@/lib/prisma";
 
 export const PROFILE_USER_SELECT = {
   id: true,
+  uniqueId: true,
   name: true,
   email: true,
   role: true,
